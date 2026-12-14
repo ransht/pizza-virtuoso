@@ -2,7 +2,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideShell from '../../../components/GuideShell.astro';
 import business from '../../../content/business/config.json';
-import { cateringFaq, cateringPackages, cateringPath, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { cateringFaq, cateringPackages, cateringPath, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
 import { dictionaries } from '../../../lib/i18n';
 
 const t = dictionaries.he;
@@ -83,7 +83,7 @@ const faq = {
         <div class="guide-hero-copy">
           <p class="section-kicker">קייטרינג חלבי · כשר</p>
           <h1>מגשי אירוח שכולם מתנפלים עליהם</h1>
-          <p class="guide-lead">בורקס ממולא, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
+          <p class="guide-lead">בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
           <div class="catering-hero-actions">
             <a class="button button-primary" href="#packages">לחבילות האירוח</a>
             <a class="button button-outline" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
@@ -91,6 +91,12 @@ const faq = {
         </div>
         <img src="/images/hero/hero-pizza-1100.webp" width="1100" height="619" alt="פיצה חמה עם מוצרלה נמתחת מהתנור של פיצה וירטואוז" loading="eager" decoding="async" fetchpriority="high" />
       </header>
+
+      <section class="catering-quality" aria-label="חומרי הגלם והכשרות">
+        <ul>
+          {cateringQuality.map((point) => <li><h2>{point.title}</h2><p>{point.body}</p></li>)}
+        </ul>
+      </section>
 
       <section class="catering-packages" id="packages" aria-labelledby="packages-title">
         <h2 id="packages-title">חבילות אירוח</h2>
