@@ -34,7 +34,7 @@ const shared = {
   description: page.description,
   image: abs(page.image.src),
   inLanguage: 'he-IL',
-  datePublished: guidePublished,
+  datePublished: page.published ?? guidePublished,
   author: { '@id': restaurantId },
   publisher: { '@id': restaurantId },
   mainEntityOfPage: abs(path),
