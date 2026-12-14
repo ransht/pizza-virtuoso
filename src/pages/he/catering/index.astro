@@ -28,7 +28,12 @@ const menu = {
         name: item.name,
         description: `${item.description} (${item.size})`,
         suitableForDiet: 'https://schema.org/VegetarianDiet',
-        offers: { '@type': 'Offer', price: item.price, priceCurrency: 'ILS' },
+        offers: (item.variants ?? [{ label: '', size: item.size, price: item.price }]).map((variant) => ({
+          '@type': 'Offer',
+          ...(variant.label ? { name: `${variant.label}, ${variant.size}` } : {}),
+          price: variant.price,
+          priceCurrency: 'ILS',
+        })),
       })),
     })),
     {
@@ -102,6 +107,7 @@ const faq = {
             </li>
           ))}
         </ul>
+        <p class="catering-package-note">את המילויים והרטבים שבחבילה בוחרים יחד איתנו כשמאשרים את ההזמנה בוואטסאפ.</p>
       </section>
 
       {cateringSections.map((section) => (
@@ -116,15 +122,33 @@ const faq = {
                   {item.tag && <span class="catering-tag">{item.tag}</span>}
                 </div>
                 <p>{item.description}</p>
-                {item.options && <p class="catering-options">{item.options}</p>}
+                {item.choices && (
+                  <fieldset class="catering-choice" data-choice={item.id} data-min={item.choices.min} data-max={item.choices.max} data-none={item.choices.none ?? ''}>
+                    <legend>{item.choices.label}</legend>
+                    <div class="catering-chips">
+                      {item.choices.options.map((option) => (
+                        <label class="catering-chip"><input type={item.choices!.max === 1 ? 'radio' : 'checkbox'} name={`choice-${item.id}`} value={option} /><span>{option}</span></label>
+                      ))}
+                    </div>
+                    <p class="catering-choice-hint" data-choice-hint hidden>{item.choices.min === item.choices.max ? `צריך לבחור ${item.choices.min === 1 ? 'אחד' : item.choices.min}` : `צריך לבחור לפחות ${item.choices.min}`}</p>
+                  </fieldset>
+                )}
                 <div class="catering-item-foot">
-                  <span class="catering-size">{item.size}</span>
-                  <span class="catering-price"><bdi>{item.price}</bdi> ₪</span>
-                  <div class="catering-qty" data-qty={item.id} data-name={item.name} data-price={item.price}>
-                    <button type="button" data-step="-1" aria-label={`פחות ${item.name}`}>−</button>
-                    <output aria-live="polite" aria-label={`כמות ${item.name}`}>0</output>
-                    <button type="button" data-step="1" aria-label={`עוד ${item.name}`}>+</button>
-                  </div>
+                  {(item.variants ?? [{ id: '', label: '', size: item.size, price: item.price }]).map((variant) => {
+                    const name = variant.label ? `${item.name} ${variant.label}` : item.name;
+                    return (
+                      <div class="catering-variant">
+                        {variant.label && <strong class="catering-variant-label">{variant.label}</strong>}
+                        <span class="catering-size">{variant.size}</span>
+                        <span class="catering-price"><bdi>{variant.price}</bdi> ₪</span>
+                        <div class="catering-qty" data-qty={variant.id ? `${item.id}-${variant.id}` : item.id} data-item={item.id} data-name={name} data-price={variant.price}>
+                          <button type="button" data-step="-1" aria-label={`פחות ${name}`}>−</button>
+                          <output aria-live="polite" aria-label={`כמות ${name}`}>0</output>
+                          <button type="button" data-step="1" aria-label={`עוד ${name}`}>+</button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </li>
             ))}
@@ -168,6 +192,9 @@ const faq = {
   const cart = document.querySelector('[data-cart]');
   const send = document.querySelector('[data-cart-send]');
   const count = new Map(steppers.map((el) => [el.dataset.qty, 0]));
+  const choices = new Map([...document.querySelectorAll('[data-choice]')].map((el) => [el.dataset.choice, el]));
+  const picked = (el) => [...el.querySelectorAll('input:checked')].map((input) => input.value);
+  const itemQty = (item) => steppers.filter((el) => el.dataset.item === item).reduce((sum, el) => sum + count.get(el.dataset.qty), 0);
 
   function render() {
     let total = 0;
@@ -177,10 +204,21 @@ const faq = {
       const qty = count.get(el.dataset.qty);
       el.querySelector('output').textContent = qty;
       el.classList.toggle('active', qty > 0);
+      const choice = choices.get(el.dataset.item);
+      let detail = '';
+      if (choice) {
+        const values = picked(choice);
+        const max = Number(choice.dataset.max);
+        const missing = itemQty(el.dataset.item) > 0 && values.length < Number(choice.dataset.min);
+        choice.querySelector('[data-choice-hint]').hidden = !missing;
+        choice.classList.toggle('incomplete', missing);
+        if (max > 1) choice.querySelectorAll('input').forEach((input) => { input.disabled = !input.checked && values.length >= max; });
+        detail = values.length ? `: ${values.join(', ')}` : missing ? ' (הבחירה תתואם בוואטסאפ)' : choice.dataset.none ? `: ${choice.dataset.none}` : '';
+      }
       if (!qty) continue;
       units += qty;
       total += qty * Number(el.dataset.price);
-      lines.push(`• ${qty} × ${el.dataset.name} (${qty * Number(el.dataset.price)} ₪)`);
+      lines.push(`• ${qty} × ${el.dataset.name}${detail} (${qty * Number(el.dataset.price)} ₪)`);
     }
     document.querySelectorAll('[data-add]').forEach((button) => {
       const qty = count.get(button.dataset.add);
@@ -205,7 +243,17 @@ const faq = {
       count.set(add.dataset.add, count.get(add.dataset.add) + 1);
     } else if (event.target.closest('[data-cart-clear]')) {
       for (const id of count.keys()) count.set(id, 0);
+      document.querySelectorAll('[data-choice] input').forEach((input) => { input.checked = false; });
     } else return;
+    render();
+  });
+  // Picking a filling or sauce means the tray is wanted: start it at one.
+  document.addEventListener('change', (event) => {
+    const choice = event.target.closest('[data-choice]');
+    if (!choice) return;
+    const id = choice.dataset.choice;
+    const first = steppers.find((el) => el.dataset.item === id);
+    if (event.target.checked && itemQty(id) === 0) count.set(first.dataset.qty, 1);
     render();
   });
   render();

@@ -594,8 +594,23 @@ h3 { font-size: clamp(1.55rem, 3vw, 2.45rem); }
 .catering-item-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
 .catering-item h3 { margin: 0; font: 700 1.3rem/1.25 var(--font-display); }
 .catering-item p { margin: 0; color: var(--ink-soft); font-size: .98rem; }
-.catering-item .catering-options { padding: 10px 12px; background: var(--cream); border-radius: 10px; color: var(--charcoal); font-size: .9rem; }
-.catering-item-foot { margin-block-start: auto; padding-block-start: 12px; display: flex; align-items: center; gap: 12px; border-block-start: 1px dashed var(--line); }
+.catering-choice { margin: 4px 0 0; padding: 10px 12px 12px; border: 1px solid transparent; background: var(--cream); border-radius: 12px; }
+.catering-choice.incomplete { border-color: var(--tomato); }
+.catering-choice legend { float: inline-start; inline-size: 100%; margin-block-end: 8px; padding: 0; font-size: .86rem; font-weight: 700; }
+.catering-chips { clear: both; display: flex; flex-wrap: wrap; gap: 6px; }
+.catering-chip { position: relative; cursor: pointer; }
+.catering-chip input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
+.catering-chip span { display: inline-block; padding: 5px 12px; background: var(--white); border: 1px solid var(--line); border-radius: 999px; font-size: .86rem; transition: background-color .15s, border-color .15s; }
+.catering-chip input:checked + span { background: var(--charcoal); border-color: var(--charcoal); color: var(--white); }
+.catering-chip input:checked + span::before { content: '✓ '; }
+.catering-chip input:focus-visible + span { outline: 3px solid var(--brass); outline-offset: 2px; }
+.catering-chip input:disabled + span { opacity: .4; cursor: not-allowed; }
+.catering-item .catering-choice-hint { margin-block-start: 8px; color: var(--tomato); font-size: .82rem; font-weight: 700; }
+.catering-package-note { margin: 18px 0 0; color: var(--ink-soft); font-size: .92rem; }
+.catering-item-foot { margin-block-start: auto; padding-block-start: 12px; display: grid; gap: 10px; border-block-start: 1px dashed var(--line); }
+.catering-variant { display: flex; align-items: center; gap: 12px; }
+.catering-variant-label { min-inline-size: 3.2em; font-size: .95rem; }
+.catering-variant .catering-size, .catering-variant .catering-price { white-space: nowrap; }
 .catering-size { color: var(--ink-soft); font-size: .88rem; }
 .catering-item .catering-price { margin-inline-start: auto; font: 700 1.35rem/1 var(--font-display); color: var(--tomato); }
 .catering-qty { display: inline-flex; align-items: center; border: 1.5px solid var(--charcoal); border-radius: 999px; overflow: hidden; }

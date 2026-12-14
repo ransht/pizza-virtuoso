@@ -8,15 +8,34 @@ import business from '../business/config.json';
 export const cateringPath = '/he/catering/';
 export const cateringPublished = '2026-12-14';
 
+export interface CateringChoice {
+  label: string;
+  min: number;
+  max: number;
+  options: string[];
+  /** What the order says when nothing is picked and nothing has to be. */
+  none?: string;
+}
+
+/** One size of an item, ordered on its own stepper. */
+export interface CateringVariant {
+  id: string;
+  label: string;
+  size: string;
+  price: number;
+}
+
 export interface CateringItem {
   id: string;
   name: string;
   description: string;
-  /** What arrives: units or servings, shown next to the price. */
+  /** What arrives: units or servings, shown next to the price. Ignored when there are variants. */
   size: string;
   price: number;
-  /** Short options line, e.g. fillings to pick from. */
-  options?: string;
+  /** Sizes sold side by side, e.g. regular and large borekas. */
+  variants?: CateringVariant[];
+  /** A real choice the customer makes on the page; it travels with the WhatsApp order. */
+  choices?: CateringChoice;
   tag?: string;
 }
 
@@ -31,7 +50,7 @@ export const cateringSections: CateringSection[] = [
   {
     id: 'filled',
     title: 'מאפים במילוי',
-    note: 'בורקס וקרואסונים טריים, פתוחים וממולאים ביד לפני היציאה.',
+    note: 'בורקס וקרואסונים טריים, פתוחים וממולאים ביד לפני היציאה. את הבורקס יש בשני גדלים: רגיל, בגודל מאפייה קלאסי של ביס או שניים, וגדול, בורקס שופע שהוא מנה בפני עצמו.',
     items: [
       {
         id: 'borekas-egg',
@@ -39,6 +58,10 @@ export const cateringSections: CateringSection[] = [
         description: 'בורקס גבינה פריך במילוי ביצה קשה פרוסה, עגבנייה, מלפפון חמוץ ומטבוחה עדינה. הקלאסיקה של כל אירוח.',
         size: '20 יחידות',
         price: 149,
+        variants: [
+          { id: 'regular', label: 'רגיל', size: '20 יחידות', price: 149 },
+          { id: 'large', label: 'גדול', size: '12 יחידות', price: 199 },
+        ],
         tag: 'הכי מבוקש',
       },
       {
@@ -47,15 +70,18 @@ export const cateringSections: CateringSection[] = [
         description: 'חצי מגש מכל מילוי, כדי שכל אחד ימצא את שלו.',
         size: '20 יחידות',
         price: 159,
-        options: 'בוחרים שניים: ביצה ומטבוחה · סלט טונה · בולגרית, עגבנייה וזעתר · חציל קלוי וביצה',
+        variants: [
+          { id: 'regular', label: 'רגיל', size: '20 יחידות', price: 159 },
+          { id: 'large', label: 'גדול', size: '12 יחידות', price: 209 },
+        ],
+        choices: { label: 'בוחרים שני מילויים', min: 2, max: 2, options: ['ביצה ומטבוחה', 'סלט טונה', 'בולגרית, עגבנייה וזעתר', 'חציל קלוי וביצה'] },
       },
       {
         id: 'croissants',
         name: 'מיני קרואסונים ממולאים',
-        description: 'קרואסוני חמאה קטנים במילויים חלביים צבעוניים.',
+        description: 'קרואסוני חמאה קטנים, חמישה מכל מילוי: סלט ביצים ועירית, טונה ומלפפון, גבינת שמנת וירקות, פסטו מוצרלה ועגבנייה.',
         size: '20 יחידות',
         price: 169,
-        options: 'סלט ביצים ועירית · טונה ומלפפון · גבינת שמנת וירקות · פסטו, מוצרלה ועגבנייה',
       },
     ],
   },
@@ -67,10 +93,10 @@ export const cateringSections: CateringSection[] = [
       {
         id: 'mini-pizzas',
         name: 'מגש מיני פיצות',
-        description: 'פיצות אישיות קטנות ברוטב הבית ומוצרלה של גד. ילדים ומבוגרים חוטפים ראשונים.',
+        description: 'פיצות אישיות קטנות ברוטב הבית ומוצרלה של גד. בלי תוספות זו מרגריטה, ואפשר להוסיף עד שתיים.',
         size: '24 יחידות',
         price: 149,
-        options: 'מרגריטה, או עם עד שתי תוספות: זיתים, תירס, פטריות, בצל סגול, עגבנייה',
+        choices: { label: 'תוספות (עד שתיים)', min: 0, max: 2, options: ['זיתים', 'תירס', 'פטריות', 'בצל סגול', 'עגבנייה'], none: 'מרגריטה' },
         tag: 'הדגל שלנו',
       },
       {
@@ -83,14 +109,14 @@ export const cateringSections: CateringSection[] = [
       {
         id: 'focaccia-sandwich',
         name: 'כריכוני פוקאצ׳ה',
-        description: 'פוקאצ׳ה רכה פרוסה וממולאת במוצרלה, עגבנייה, פסטו ועלי בייבי, או בבולגרית, מלפפון וזיתים.',
+        description: 'פוקאצ׳ה רכה פרוסה וממולאת. חצי מגש מוצרלה, עגבנייה, פסטו ועלי בייבי, וחצי בולגרית, מלפפון וזיתים.',
         size: '16 כריכונים',
         price: 179,
       },
       {
         id: 'garlic-sticks',
         name: 'מקלות שום וגבינה',
-        description: 'רצועות בצק אפויות עם חמאת שום ומוצרלה מומסת, ליד רוטב עגבניות לטבילה.',
+        description: 'רצועות בצק אפויות עם חמאת שום ומוצרלה מומסת, ולצידן רוטב עגבניות לטבילה.',
         size: '30 יחידות',
         price: 89,
       },
@@ -104,9 +130,10 @@ export const cateringSections: CateringSection[] = [
       {
         id: 'bruschetta-mix',
         name: 'מגש ברוסקטות מעורב',
-        description: 'בוחרים עד ארבעה טעמים מהרשימה, חמש יחידות מכל טעם. הדרך הכי טובה לטעום הכול.',
+        description: 'בוחרים שניים עד ארבעה טעמים, והמגש מתחלק ביניהם שווה בשווה. הדרך הכי טובה לטעום הכול.',
         size: '20 יחידות',
         price: 129,
+        choices: { label: 'בוחרים 2–4 טעמים', min: 2, max: 4, options: ['טונה', 'פסטו', 'פיצה', 'עגבניות ובזיליקום', 'פטריות ושמנת', 'בולגרית וזעתר', 'חציל ולבנה'] },
         tag: 'מומלץ',
       },
       {
@@ -168,9 +195,10 @@ export const cateringSections: CateringSection[] = [
       {
         id: 'penne-tray',
         name: 'פנה ברוטב לבחירה',
-        description: 'פנה ברוטב עגבניות, רוזה או אלפרדו שמנת ופטריות.',
+        description: 'פנה מבושלת אל דנטה ברוטב שמוכן במקום.',
         size: 'מגש גדול',
         price: 169,
+        choices: { label: 'בוחרים רוטב', min: 1, max: 1, options: ['עגבניות', 'רוזה', 'אלפרדו שמנת ופטריות'] },
       },
       {
         id: 'baked-penne',
@@ -181,11 +209,20 @@ export const cateringSections: CateringSection[] = [
         tag: 'חם מהתנור',
       },
       {
+        id: 'fettuccine-tray',
+        name: 'פטוצ׳יני ברוטב לבחירה',
+        description: 'רצועות פטוצ׳יני רחבות שסופגות את הרוטב, עם פרמזן מגורר מעל.',
+        size: 'מגש גדול',
+        price: 179,
+        choices: { label: 'בוחרים רוטב', min: 1, max: 1, options: ['אלפרדו שמנת ופטריות', 'רוזה', 'פסטו שמנת', 'עגבניות ובזיליקום'] },
+      },
+      {
         id: 'ravioli-tray',
         name: 'רביולי ברוטב שמנת',
-        description: 'רביולי בטטה, פטריות או גבינות ברוטב שמנת עדין.',
+        description: 'רביולי ממולא ברוטב שמנת עדין.',
         size: 'מגש גדול',
         price: 219,
+        choices: { label: 'בוחרים מילוי', min: 1, max: 1, options: ['בטטה', 'פטריות', 'גבינות'] },
       },
       {
         id: 'pasta-salad',
@@ -225,7 +262,7 @@ export const cateringSections: CateringSection[] = [
       {
         id: 'cheese-board',
         name: 'מגש גבינות וירקות',
-        description: 'בולגרית, גבינה צהובה, לבנה עם זעתר ושמן זית, זיתים וירקות חתוכים, עם פוקאצ׳ה לצד.',
+        description: 'בולגרית, גבינה צהובה, לבנה עם זעתר ושמן זית, זיתים וירקות חתוכים, ולצידם פוקאצ׳ה.',
         size: 'ל־10–12 איש',
         price: 179,
       },
@@ -237,9 +274,9 @@ export const cateringSections: CateringSection[] = [
     note: '',
     items: [
       {
-        id: 'nutella-pizza',
-        name: 'פיצה נוטלה',
-        description: 'בצק הבית אפוי, מרוח בנוטלה ומפוזר באבקת סוכר, חתוך לריבועים קטנים.',
+        id: 'chocolate-pizza',
+        name: 'פיצה שוקולד',
+        description: 'בצק הבית אפוי, מרוח בממרח שוקולד־אגוזים בכשרות בד״ץ ומפוזר באבקת סוכר, חתוך לריבועים קטנים.',
         size: '24 ריבועים',
         price: 89,
       },
@@ -270,7 +307,7 @@ export const cateringPackages: CateringPackage[] = [
     name: 'חגיגה',
     guests: '20–25 איש',
     price: 1090,
-    includes: ['מגש בורקס ממולא בשני מילויים', 'מגש ברוסקטות מעורב', 'מגש מיני פיצות', 'כריכוני פוקאצ׳ה', 'פנה מוקרמת בתנור', 'סלט פסטה פסטו', 'סלט יווני', 'פיצה נוטלה'],
+    includes: ['מגש בורקס ממולא בשני מילויים', 'מגש ברוסקטות מעורב', 'מגש מיני פיצות', 'כריכוני פוקאצ׳ה', 'פנה מוקרמת בתנור', 'סלט פסטה פסטו', 'סלט יווני', 'פיצה שוקולד'],
     tag: 'הכי משתלם',
   },
   {
@@ -278,7 +315,7 @@ export const cateringPackages: CateringPackage[] = [
     name: 'שולחן מלא',
     guests: '35–40 איש',
     price: 1790,
-    includes: ['2 מגשי בורקס ממולא', 'מיני קרואסונים ממולאים', 'מגש ברוסקטות מעורב', '2 מגשי מיני פיצות', 'פוקאצ׳ות מתובלות ומטבלים', 'פנה מוקרמת בתנור', 'רביולי ברוטב שמנת', 'סלט יווני וסלט קפרזה', 'מגש גבינות וירקות', 'פיצה נוטלה'],
+    includes: ['2 מגשי בורקס ממולא', 'מיני קרואסונים ממולאים', 'מגש ברוסקטות מעורב', '2 מגשי מיני פיצות', 'פוקאצ׳ות מתובלות ומטבלים', 'פנה מוקרמת בתנור', 'רביולי ברוטב שמנת', 'סלט יווני וסלט קפרזה', 'מגש גבינות וירקות', 'פיצה שוקולד'],
   },
 ];
 
@@ -293,7 +330,7 @@ export const cateringTerms = [
 export const cateringFaq = [
   {
     question: 'כמה מגשים צריך לאירוח?',
-    answer: 'כלל אצבע: 3 עד 4 יחידות מאפה לאדם ממכל סוג שמגישים, ומגש פסטה או קערת סלט לכל 10 עד 12 סועדים. לאירוע של 20 איש מתאים בדרך כלל שני מגשי מאפים, מגש מיני פיצות, פסטה וסלט, ובדיוק לשם כך יש חבילת החגיגה.',
+    answer: 'כלל אצבע: 8 עד 10 ביסים לאדם בסך הכול, ומגש פסטה או קערת סלט לכל 10 עד 12 סועדים. לאירוע של 20 איש מתאים בדרך כלל שני מגשי מאפים, מגש מיני פיצות, פסטה וסלט, ובדיוק לשם כך יש חבילת החגיגה.',
   },
   {
     question: 'כמה זמן מראש צריך להזמין?',
@@ -305,6 +342,6 @@ export const cateringFaq = [
   },
   {
     question: 'אפשר לשנות מילויים או להרכיב תפריט משלי?',
-    answer: 'בטח. בוחרים מגשים מהתפריט, מוסיפים לסל ושולחים לנו בוואטסאפ. נחזור אליכם לאשר את הפרטים ואת שעת האיסוף או המשלוח.',
+    answer: 'בטח. בוחרים מגשים, מילויים ורטבים כאן בעמוד, ושולחים לנו את ההזמנה בוואטסאפ. נחזור אליכם לאשר את הפרטים ואת שעת האיסוף או המשלוח.',
   },
 ];
