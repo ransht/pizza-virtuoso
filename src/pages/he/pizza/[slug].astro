@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideShell from '../../../components/GuideShell.astro';
-import { doughRecipe, guideHub, guidePages, guidePath, guidePublished, type GuidePage } from '../../../content/guide/pizza-guide';
+import { doughRecipe, sauceRecipe, guideHub, guidePages, guidePath, guidePublished, type GuidePage } from '../../../content/guide/pizza-guide';
 import { dictionaries } from '../../../lib/i18n';
 import { orderHref } from '../../../lib/order';
 
@@ -17,7 +17,8 @@ const abs = (path: string) => new URL(path, origin).href;
 const path = guidePath(page.slug);
 const restaurantId = abs('/#restaurant');
 const related = guidePages.filter((item) => item.slug !== page.slug);
-const isRecipe = page.slug === 'dough';
+const recipe = page.slug === 'dough' ? doughRecipe : page.slug === 'sauce' ? sauceRecipe : undefined;
+const faqItems = page.blocks.flatMap((block) => (block.type === 'faq' ? block.items : []));
 
 const breadcrumb = {
   '@type': 'BreadcrumbList',
@@ -39,32 +40,42 @@ const shared = {
   publisher: { '@id': restaurantId },
   mainEntityOfPage: abs(path),
 };
-const mainNode = isRecipe ? {
+const mainNode = recipe ? {
   '@type': 'Recipe',
   ...shared,
-  recipeCategory: 'בצק',
+  recipeCategory: recipe.category,
   recipeCuisine: 'איטלקי',
-  keywords: 'בצק פיצה, התפחה ארוכה, התפחה במקרר, בצק פיצה איטלקי',
-  recipeYield: doughRecipe.yield,
-  prepTime: doughRecipe.prepTime,
-  cookTime: doughRecipe.cookTime,
-  totalTime: doughRecipe.totalTime,
-  recipeIngredient: doughRecipe.ingredients,
-  nutrition: { '@type': 'NutritionInformation', calories: doughRecipe.calories, servingSize: doughRecipe.servingSize },
-  recipeInstructions: doughRecipe.steps.map((step) => ({
+  keywords: recipe.keywords,
+  recipeYield: recipe.yield,
+  prepTime: recipe.prepTime,
+  ...('cookTime' in recipe ? { cookTime: recipe.cookTime } : {}),
+  totalTime: recipe.totalTime,
+  recipeIngredient: recipe.ingredients,
+  nutrition: { '@type': 'NutritionInformation', calories: recipe.calories, servingSize: recipe.servingSize },
+  recipeInstructions: recipe.steps.map((step) => ({
     '@type': 'HowToStep',
     name: step.name,
     text: step.text,
     url: abs(`${path}#${step.anchor}`),
-    ...('image' in step && step.image ? { image: abs(step.image) } : {}),
+    ...('image' in step && typeof step.image === 'string' ? { image: abs(step.image) } : {}),
   })),
 } : {
   '@type': 'Article',
   ...shared,
   headline: page.h1,
 };
+// Google shows FAQ rich results only for a few authoritative sites, but the markup
+// still states the page's questions and answers plainly for search and AI answer engines.
+const faqNode = faqItems.length ? {
+  '@type': 'FAQPage',
+  '@id': abs(`${path}#faq`),
+  inLanguage: 'he-IL',
+  isPartOf: { '@id': abs(`${path}#main`) },
+  mainEntity: faqItems.map(({ question, answer }) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
+} : undefined;
+const structuredData = [mainNode, breadcrumb, ...(faqNode ? [faqNode] : [])];
 ---
-<BaseLayout lang="he" {t} canonicalPath={path} languageAlternates={false} ogType="article" structuredData={[mainNode, breadcrumb]} meta={{
+<BaseLayout lang="he" {t} canonicalPath={path} languageAlternates={false} ogType="article" {structuredData} meta={{
   title: page.title,
   description: page.description,
   image: '/images/og-pizza.jpg',
@@ -77,7 +88,7 @@ const mainNode = isRecipe ? {
           <p class="section-kicker">{page.kicker}</p>
           <h1>{page.h1}</h1>
           <p class="guide-lead">{page.lead}</p>
-          {isRecipe && (
+          {page.slug === 'dough' && (
             <dl class="recipe-facts">
               <div><dt>עבודה</dt><dd>כ־30 דקות</dd></div>
               <div><dt>התפחה</dt><dd>24 שעות</dd></div>
