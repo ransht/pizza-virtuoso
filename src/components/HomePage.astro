@@ -11,7 +11,7 @@ import WhatsAppIcon from './WhatsAppIcon.astro';
 import TikTokIcon from './TikTokIcon.astro';
 import FacebookIcon from './FacebookIcon.astro';
 import OrderLinkTracking from './OrderLinkTracking.astro';
-import { guidePath } from '../content/guide/pizza-guide';
+import { guidePages, guidePath } from '../content/guide/pizza-guide';
 import { hoursRows, openStatusData, specialHoursRows } from '../lib/hours';
 import { orderHref } from '../lib/order';
 import type { Language, Messages } from '../lib/i18n';
@@ -46,6 +46,7 @@ const ratingChecked = rating.checkedOn.slice(5, 7) + '/' + rating.checkedOn.slic
 const weekHours = hoursRows(lang);
 const specialHours = specialHoursRows(lang);
 const external = { target: '_blank', rel: 'noopener noreferrer' };
+const featuredGuides = (['dough', 'rules', 'sauce', 'cheese', 'styles', 'party'] as const).map((slug) => guidePages.find((page) => page.slug === slug)!);
 ---
 <Header {lang} {t} hasDeals={deals.length > 0} />
 <main id="main">
@@ -182,7 +183,8 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
         <div>
           <p class="section-kicker">{t.party.kicker}</p>
           <h2 id="party-title">{t.party.title}</h2>
-          <p>{t.party.body}</p>
+          <p class="party-body">{t.party.body}</p>
+          <p class="story-guide-link"><a href={guidePath('party')}>איך מחשבים כמה משולשים לילד ולמבוגר<span aria-hidden="true">←</span></a></p>
         </div>
         <a class="button button-primary" href={business.calcUrl} data-track="calculator_click" data-track-location="party">{t.party.action}</a>
       </div>
@@ -209,6 +211,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
           <p class="section-kicker">{t.mozzarella.kicker}</p>
           <h3 id="mozzarella-title">{t.mozzarella.title}</h3>
           {t.mozzarella.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          {lang === 'he' && <p class="story-guide-link"><a href={guidePath('cheese')}>מוצרלה, צהובה או בולגרית? המדריך לגבינות לפיצה<span aria-hidden="true">←</span></a></p>}
         </div>
         <div class="mozzarella-origin">
           <span aria-hidden="true">M</span>
@@ -220,6 +223,26 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
       </aside>
     </div>
   </section>
+
+  {lang === 'he' && (
+    <section class="home-guide section" id="guide" aria-labelledby="home-guide-title">
+      <div class="page-shell">
+        <header class="home-guide-heading">
+          <div>
+            <p class="section-kicker">מדריך הפיצה</p>
+            <h2 id="home-guide-title">מה שלמדנו מול התנור</h2>
+            <p>מתכונים, כללים וטיפים מהמטבח שלנו, למי שרוצה לנסות גם בבית.</p>
+          </div>
+          <a class="home-guide-all" href={guidePath()}>לכל המדריכים<span aria-hidden="true">←</span></a>
+        </header>
+        <ul class="guide-cards">
+          {featuredGuides.map((page) => (
+            <li><a class="guide-card" href={guidePath(page.slug)}><span class="guide-card-kicker">{page.kicker.split(' · ')[1]}</span><strong>{page.cardTitle}</strong><span>{page.cardText}</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
 
   {photos.length > 0 && (
     <section class="gallery section" aria-labelledby="gallery-title">
