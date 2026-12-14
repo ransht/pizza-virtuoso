@@ -46,7 +46,7 @@ const ratingChecked = rating.checkedOn.slice(5, 7) + '/' + rating.checkedOn.slic
 const weekHours = hoursRows(lang);
 const specialHours = specialHoursRows(lang);
 const external = { target: '_blank', rel: 'noopener noreferrer' };
-const featuredGuides = (['dough', 'rules', 'sauce', 'cheese', 'styles', 'party'] as const).map((slug) => guidePages.find((page) => page.slug === slug)!);
+const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'party', 'calories', 'styles'] as const).map((slug) => guidePages.find((page) => page.slug === slug)!);
 ---
 <Header {lang} {t} hasDeals={deals.length > 0} />
 <main id="main">

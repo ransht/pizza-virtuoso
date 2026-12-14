@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideShell from '../../../components/GuideShell.astro';
-import { doughRecipe, sauceRecipe, guideHub, guidePages, guidePath, guidePublished, type GuidePage } from '../../../content/guide/pizza-guide';
+import { doughRecipe, quickDoughRecipe, sauceRecipe, guideHub, guidePages, guidePath, guidePublished, type GuidePage } from '../../../content/guide/pizza-guide';
 import { dictionaries } from '../../../lib/i18n';
 import { orderHref } from '../../../lib/order';
 
@@ -17,7 +17,8 @@ const abs = (path: string) => new URL(path, origin).href;
 const path = guidePath(page.slug);
 const restaurantId = abs('/#restaurant');
 const related = guidePages.filter((item) => item.slug !== page.slug);
-const recipe = page.slug === 'dough' ? doughRecipe : page.slug === 'sauce' ? sauceRecipe : undefined;
+const recipes = { dough: doughRecipe, 'quick-dough': quickDoughRecipe, sauce: sauceRecipe } as const;
+const recipe = page.slug in recipes ? recipes[page.slug as keyof typeof recipes] : undefined;
 const faqItems = page.blocks.flatMap((block) => (block.type === 'faq' ? block.items : []));
 
 const breadcrumb = {
