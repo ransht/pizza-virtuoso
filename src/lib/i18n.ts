@@ -15,6 +15,7 @@ function tokens(lang: Language): Record<string, string> {
     hoursShort: hoursShort(lang),
     phone: business.telephoneDisplay,
     kosherSupervision: lang === 'he' ? business.kosherSupervision : business.kosherSupervisionEn,
+    ingredientsKosher: lang === 'he' ? business.ingredientsKosher : business.ingredientsKosherEn,
   };
 }
 

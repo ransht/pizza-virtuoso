@@ -338,6 +338,12 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
         <div class="kosher-panel">
           <h3>{t.kosher.title}</h3>
           {business.kosherSupervision && <p>{t.kosher.supervision}</p>}
+          {business.ingredientsKosher && (
+            <div class="kosher-ingredients">
+              <p class="kosher-ingredients-title">{t.kosher.ingredientsTitle}</p>
+              <ul>{t.kosher.ingredients.map((item) => <li><span>{item.name}</span><strong>{item.certification}</strong></li>)}</ul>
+            </div>
+          )}
         </div>
       </div>
       <div class="social-cards">

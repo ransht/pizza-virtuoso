@@ -9,8 +9,8 @@ import { orderHref } from '../lib/order';
 import type { Messages } from '../lib/i18n';
 
 interface Crumb { label: string; href?: string }
-interface Props { t: Messages; crumbs: Crumb[]; trackLocation: string }
-const { t, crumbs, trackLocation } = Astro.props;
+interface Props { t: Messages; crumbs: Crumb[]; trackLocation: string; label?: string }
+const { t, crumbs, trackLocation, label = 'מדריך הפיצה' } = Astro.props;
 const mapsUrl = business.googleBusinessUrl || business.googleMapsUrl;
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 ---
@@ -18,9 +18,9 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 <header class="guide-topbar">
   <a class="guide-brand" href="/he/">
     <span class="brand-mark" aria-hidden="true">V</span>
-    <span><strong>{t.hero.brand}</strong><small>מדריך הפיצה</small></span>
+    <span><strong>{t.hero.brand}</strong><small>{label}</small></span>
   </a>
-  <nav aria-label="ניווט מדריך הפיצה">
+  <nav aria-label={`ניווט ${label}`}>
     <a class="guide-topbar-link" href="/he/#menu">{t.nav.menu}</a>
     <a class="button button-small button-primary" href={orderHref()} data-order-link data-track="order_now_click" data-track-location={`${trackLocation}-header`}>{t.nav.order}</a>
   </nav>
@@ -38,7 +38,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     <div>
       <p class="section-kicker">{t.hero.brand} · ראשון לציון</p>
       <h2 id="guide-order-title">בצק של 24 שעות, בלי לחכות 24 שעות</h2>
-      <p>מוצרלה 22% של גד, רוטב שמוכן במקום, פטריות טריות. כשר בהשגחת {business.kosherSupervision}.</p>
+      <p>מוצרלה 22% של גד, רוטב שמוכן במקום, פטריות טריות. כשר בהשגחת {business.kosherSupervision}, הבצק והגבינה בכשרות {business.ingredientsKosher}.</p>
       <p class="guide-order-meta"><a href={mapsUrl} {...external}>{t.contact.addressValue}</a> · <bdi>{hoursShort('he')}</bdi> · <a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location={`${trackLocation}-band`}><bdi>{business.telephoneDisplay}</bdi></a></p>
     </div>
     <div class="guide-order-actions">

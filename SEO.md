@@ -28,7 +28,8 @@ The menu, location, kosher and ordering intents are consolidated on the substant
 ## Owner-verified facts (October 2026)
 
 - **Menu and prices:** the prices on pizzavirtuoso.co.il (`src/content/menu/menu.json`) are the correct ones (owner-confirmed 25 October 2026); directory menus that differ are outdated. The Google Business Profile menu was entered from the same file, so change both together.
-- **Kosher supervision:** Rishon LeZion Rabbinate (not mehadrin). Describe it only as "הרבנות ראשון לציון".
+- **Kosher supervision:** Rishon LeZion Rabbinate (not mehadrin). Describe the restaurant's supervision only as "הרבנות ראשון לציון".
+- **Ingredient kashrut (owner-confirmed 14 December 2026):** the pizza ingredients – the dough and Gad mozzarella – are certified בד״צ בית יוסף. Always present this as a fact about the ingredients, next to the Rabbinate supervision, never as the restaurant's own certificate (`ingredientsKosher` in `src/content/business/config.json`).
 - **Opening hours:** Sunday–Thursday 17:00–23:30; Saturday night (מוצאי שבת) 18:00–23:30; closed Friday. Owner-confirmed 25 October 2026 and set the same way on the Google Business Profile. `openingHours` in `src/content/business/config.json` is the single source; every visible mention and the structured data follow from it.
 
 - **Google and Facebook profiles (checked 5 October 2026):** `googleBusinessUrl` is the permanent Maps URL of the active "פיצה וירטואוז" profile (CID 9467731136455280639) and `facebookUrl` is the permanent page URL. Do not replace them with `share.google` or `facebook.com/share` short links; `pnpm validate:seo` rejects those in structured data.

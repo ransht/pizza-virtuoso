@@ -123,12 +123,14 @@
   },
   "kosher": {
     "title": "Kosher",
-    "supervision": "Supervised by the {kosherSupervision}"
+    "supervision": "Supervised by the {kosherSupervision}",
+    "ingredientsTitle": "Our pizza ingredients",
+    "ingredients": [ { "name": "Dough", "certification": "{ingredientsKosher}" }, { "name": "Gad mozzarella", "certification": "{ingredientsKosher}" } ]
   },
   "faq": {
     "kicker": "Frequently asked",
     "title": "Good to know before you order",
-    "items": [ { "question": "Is Pizza Virtuoso kosher?", "answer": "Yes. Pizza Virtuoso is a kosher pizzeria under the supervision of the {kosherSupervision}." }, { "question": "What is Spadoni dough?", "answer": "Molino Spadoni is an Italian flour mill from Ravenna in Romagna that has been milling for more than a century and specializes in pizza flours and dough. At Pizza Virtuoso, our pizzas are baked on Spadoni dough from Italy." }, { "question": "What cheese does Pizza Virtuoso use?", "answer": "Only Gad Dairies 22% fat mozzarella, generously, never blended with other cheeses. It is one of the most expensive mozzarellas a pizzeria can buy in Israel." }, { "question": "What are Pizza Virtuoso's opening hours?", "answer": "Our opening hours: {hours}." }, { "question": "Where is Pizza Virtuoso located?", "answer": "At 16 Jabotinsky Street, Rishon LeZion, directly opposite the Performing Arts Center." }, { "question": "How do I order pizza?", "answer": "Order online for delivery or pickup, call {phone}, or come and dine in." }, { "question": "Do you deliver?", "answer": "Yes. We deliver throughout Rishon LeZion for a ₪25 delivery fee. Order online through our ordering site or call {phone}." } ]
+    "items": [ { "question": "Is Pizza Virtuoso kosher?", "answer": "Yes. Pizza Virtuoso is a kosher pizzeria under the supervision of the {kosherSupervision}. Our pizza ingredients – the dough and Gad mozzarella – are certified {ingredientsKosher}." }, { "question": "What is Spadoni dough?", "answer": "Molino Spadoni is an Italian flour mill from Ravenna in Romagna that has been milling for more than a century and specializes in pizza flours and dough. At Pizza Virtuoso, our pizzas are baked on Spadoni dough from Italy." }, { "question": "What cheese does Pizza Virtuoso use?", "answer": "Only Gad Dairies 22% fat mozzarella, generously, never blended with other cheeses. It is one of the most expensive mozzarellas a pizzeria can buy in Israel." }, { "question": "What are Pizza Virtuoso's opening hours?", "answer": "Our opening hours: {hours}." }, { "question": "Where is Pizza Virtuoso located?", "answer": "At 16 Jabotinsky Street, Rishon LeZion, directly opposite the Performing Arts Center." }, { "question": "How do I order pizza?", "answer": "Order online for delivery or pickup, call {phone}, or come and dine in." }, { "question": "Do you deliver?", "answer": "Yes. We deliver throughout Rishon LeZion for a ₪25 delivery fee. Order online through our ordering site or call {phone}." } ]
   },
   "contact": {
     "kicker": "Find us",
