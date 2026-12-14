@@ -12,7 +12,7 @@ const restaurantId = abs('/#restaurant');
 const whatsappBase = `https://wa.me/${business.whatsapp.replace('+', '')}`;
 const ask = (text: string) => `${whatsappBase}?text=${encodeURIComponent(text)}`;
 const title = 'קייטרינג חלבי בראשון לציון | מגשי אירוח | פיצה וירטואוז';
-const description = 'מגשי אירוח חלביים כשרים: בורקס במילוי ביצה, מיני פיצות, פוקאצ׳ות, פסטות וסלטים. חבילות ל־10 עד 40 איש, איסוף או משלוח בראשון לציון.';
+const description = 'מגשי אירוח חלביים כשרים: בורקס במילוי ביצה, ברוסקטות, מיני פיצות, פוקאצ׳ות, פסטות וסלטים. חבילות ל־10 עד 40 איש, איסוף או משלוח בראשון לציון.';
 
 const menu = {
   '@type': 'Menu',
@@ -78,7 +78,7 @@ const faq = {
         <div class="guide-hero-copy">
           <p class="section-kicker">קייטרינג חלבי · כשר</p>
           <h1>מגשי אירוח שכולם מתנפלים עליהם</h1>
-          <p class="guide-lead">בורקס ממולא, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
+          <p class="guide-lead">בורקס ממולא, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
           <div class="catering-hero-actions">
             <a class="button button-primary" href="#packages">לחבילות האירוח</a>
             <a class="button button-outline" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
