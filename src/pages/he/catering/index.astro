@@ -2,7 +2,8 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideShell from '../../../components/GuideShell.astro';
 import business from '../../../content/business/config.json';
-import { cateringFaq, cateringPackages, cateringPath, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { cateringFaq, cateringOccasions, cateringPackages, cateringPath, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { guidePath } from '../../../content/guide/pizza-guide';
 import { dictionaries } from '../../../lib/i18n';
 
 const t = dictionaries.he;
@@ -11,8 +12,9 @@ const abs = (path: string) => new URL(path, origin).href;
 const restaurantId = abs('/#restaurant');
 const whatsappBase = `https://wa.me/${business.whatsapp.replace('+', '')}`;
 const ask = (text: string) => `${whatsappBase}?text=${encodeURIComponent(text)}`;
-const title = 'קייטרינג חלבי בראשון לציון | מגשי אירוח | פיצה וירטואוז';
-const description = 'מגשי אירוח חלביים כשרים: בורקס במילוי ביצה, ברוסקטות, מיני פיצות, פוקאצ׳ות, פסטות וסלטים. חבילות ל־10 עד 40 איש, איסוף או משלוח בראשון לציון.';
+const title = 'קייטרינג חלבי בראשון לציון | מגשי אירוח כשרים | פיצה וירטואוז';
+const description = `קייטרינג חלבי כשר בראשון לציון: בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות ופסטות. חבילות מ־${Math.min(...cateringPackages.map((pack) => pack.price))} ₪, משלוח לכל העיר. הכול טרי, מזמינים בוואטסאפ.`;
+const prices = [...cateringSections.flatMap((section) => section.items.flatMap((item) => (item.variants ?? [item]).map((variant) => variant.price))), ...cateringPackages.map((pack) => pack.price)];
 
 const menu = {
   '@type': 'Menu',
@@ -48,6 +50,17 @@ const menu = {
     },
   ],
 };
+const service = {
+  '@type': 'Service',
+  '@id': abs(`${cateringPath}#service`),
+  name: 'קייטרינג חלבי ומגשי אירוח',
+  serviceType: 'קייטרינג חלבי',
+  description,
+  provider: { '@id': restaurantId },
+  areaServed: { '@type': 'City', name: business.city },
+  hasOfferCatalog: { '@id': menu['@id'] },
+  offers: { '@type': 'AggregateOffer', priceCurrency: 'ILS', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length },
+};
 const page = {
   '@type': 'WebPage',
   '@id': abs(`${cateringPath}#main`),
@@ -56,7 +69,7 @@ const page = {
   description,
   inLanguage: 'he-IL',
   about: { '@id': restaurantId },
-  mainEntity: { '@id': menu['@id'] },
+  mainEntity: { '@id': service['@id'] },
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
@@ -71,19 +84,19 @@ const faq = {
   mainEntity: cateringFaq.map(({ question, answer }) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
 };
 ---
-<BaseLayout lang="he" {t} canonicalPath={cateringPath} languageAlternates={false} structuredData={[page, menu, faq]} meta={{
+<BaseLayout lang="he" {t} canonicalPath={cateringPath} languageAlternates={false} structuredData={[page, service, menu, faq]} meta={{
   title,
   description,
   image: '/images/og-pizza.jpg',
-  imageAlt: 'מגשי פיצה ומאפים של פיצה וירטואוז',
+  imageAlt: 'קייטרינג חלבי של פיצה וירטואוז בראשון לציון',
 }}>
   <GuideShell {t} label="קייטרינג חלבי" trackLocation="catering" crumbs={[{ label: t.hero.brand, href: '/he/' }, { label: 'קייטרינג חלבי' }]}>
     <div class="guide-article catering">
       <header class="guide-hero">
         <div class="guide-hero-copy">
-          <p class="section-kicker">קייטרינג חלבי · כשר</p>
-          <h1>מגשי אירוח שכולם מתנפלים עליהם</h1>
-          <p class="guide-lead">בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
+          <p class="section-kicker">כשר · טרי · מגשים שכולם מתנפלים עליהם</p>
+          <h1>קייטרינג חלבי ומגשי אירוח בראשון לציון</h1>
+          <p class="guide-lead">מהפיצרייה מול היכל התרבות: בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
           <div class="catering-hero-actions">
             <a class="button button-primary" href="#packages">לחבילות האירוח</a>
             <a class="button button-outline" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
@@ -92,14 +105,15 @@ const faq = {
         <img src="/images/hero/hero-pizza-1100.webp" width="1100" height="619" alt="פיצה חמה עם מוצרלה נמתחת מהתנור של פיצה וירטואוז" loading="eager" decoding="async" fetchpriority="high" />
       </header>
 
-      <section class="catering-quality" aria-label="חומרי הגלם והכשרות">
+      <section class="catering-quality" aria-labelledby="quality-title">
+        <h2 id="quality-title">מה נכנס לכל מגש</h2>
         <ul>
-          {cateringQuality.map((point) => <li><h2>{point.title}</h2><p>{point.body}</p></li>)}
+          {cateringQuality.map((point) => <li><h3>{point.title}</h3><p>{point.body}</p></li>)}
         </ul>
       </section>
 
       <section class="catering-packages" id="packages" aria-labelledby="packages-title">
-        <h2 id="packages-title">חבילות אירוח</h2>
+        <h2 id="packages-title">חבילות קייטרינג חלבי לפי מספר האורחים</h2>
         <p class="catering-section-note">בחרנו בשבילכם שילוב מאוזן. משתלם יותר מהזמנת כל מגש בנפרד.</p>
         <ul class="catering-package-list">
           {cateringPackages.map((pack) => (
@@ -167,8 +181,15 @@ const faq = {
         {cateringPackages.map((pack) => <div class="catering-qty" data-qty={`pack-${pack.id}`} data-name={`חבילת ${pack.name} (${pack.guests})`} data-price={pack.price}><output>0</output></div>)}
       </div>
 
+      <section class="catering-occasions" aria-labelledby="occasions-title">
+        <h2 id="occasions-title">קייטרינג חלבי לכל אירוע בראשון לציון</h2>
+        <p>שולחן חלבי עשיר מתאים כמעט לכל שמחה, והוא קל יותר לארח ממה שנדמה: מגיע במגשים, מוכן להגשה, בלי כלים ובלי מטבח. מזמינים אצלנו קייטרינג חלבי ל:</p>
+        <ul class="catering-occasion-list">{cateringOccasions.map((occasion) => <li>{occasion}</li>)}</ul>
+        <p>הפיצרייה נמצאת ב<a href="/he/#contact">ז׳בוטינסקי 16, מול היכל התרבות</a>. שולחים לכל שכונות ראשון לציון, או שאתם אוספים בדרך לאירוע. רוצים גם פיצות משפחתיות לצד המגשים? <a href={guidePath('party')}>כך מחשבים כמה פיצות להזמין לאירוע</a>, ואת המחירים תמצאו ב<a href="/he/#menu">תפריט הפיצרייה</a>.</p>
+      </section>
+
       <section class="catering-terms" aria-labelledby="terms-title">
-        <h2 id="terms-title">איך מזמינים</h2>
+        <h2 id="terms-title">איך מזמינים קייטרינג חלבי</h2>
         <ol>{cateringTerms.map((line) => <li>{line}</li>)}</ol>
       </section>
 

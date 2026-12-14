@@ -609,8 +609,14 @@ h3 { font-size: clamp(1.55rem, 3vw, 2.45rem); }
 .catering-quality { padding-block: 0 clamp(32px, 5vw, 48px); }
 .catering-quality ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .catering-quality li { padding: 18px 20px; background: var(--white); border-inline-start: 4px solid var(--olive); border-radius: 4px 16px 16px 4px; }
-.catering-quality h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.catering-quality > h2 { margin-block-end: 18px; font-size: clamp(1.4rem, 2.6vw, 1.8rem); }
+.catering-quality h3 { margin: 0 0 6px; font-size: 1.15rem; }
 .catering-quality p { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+.catering-occasions { padding-block: clamp(36px, 5vw, 56px); border-block-start: 1px solid var(--line); }
+.catering-occasions p { max-width: 760px; }
+.catering-occasions a { color: var(--tomato); text-underline-offset: 4px; }
+.catering-occasion-list { margin: 0 0 20px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.catering-occasion-list li { padding: 6px 14px; background: var(--white); border: 1px solid var(--line); border-radius: 999px; font-size: .95rem; font-weight: 600; }
 .catering-package-note { margin: 18px 0 0; color: var(--ink-soft); font-size: .92rem; }
 .catering-item-foot { margin-block-start: auto; padding-block-start: 12px; display: grid; gap: 10px; border-block-start: 1px dashed var(--line); }
 .catering-variant { display: flex; align-items: center; gap: 12px; }

@@ -358,7 +358,32 @@ export const cateringTerms = [
   `כשר חלבי בהשגחת ${business.kosherSupervision}, וחומרי הגלם בכשרות בד״ץ.`,
 ];
 
+/** Range of price per guest across the packages, rounded to whole shekels. */
+function perGuestRange() {
+  const perGuest = cateringPackages.flatMap((pack) => {
+    const [low, high] = pack.guests.match(/\d+/g)!.map(Number);
+    return [pack.price / high, pack.price / low];
+  });
+  return [Math.floor(Math.min(...perGuest)), Math.ceil(Math.max(...perGuest))];
+}
+const [perGuestLow, perGuestHigh] = perGuestRange();
+const shekels = (value: number) => value.toLocaleString('en-US');
+const cheapestTray = Math.min(...cateringSections.flatMap((section) => section.items.flatMap((item) => (item.variants ?? [item]).map((variant) => variant.price))));
+
+export const cateringOccasions = [
+  'ברית ובריתה',
+  'בר מצווה, בת מצווה וקידוש',
+  'שבת חתן ושבע ברכות',
+  'ימי הולדת ומסיבות כיתה',
+  'ישיבות צוות ואירועי משרד',
+  'שולחן חלבי לשבועות',
+];
+
 export const cateringFaq = [
+  {
+    question: 'כמה עולה קייטרינג חלבי לאדם?',
+    answer: `בחבילות שלנו זה יוצא בערך ${perGuestLow} עד ${perGuestHigh} ₪ לאורח: ${cateringPackages.map((pack) => `חבילת ${pack.name} ב־${shekels(pack.price)} ₪ ל־${pack.guests}`).join(', ')}. אפשר גם להרכיב מגשים בודדים, מ־${cheapestTray} ₪ למגש.`,
+  },
   {
     question: 'כמה מגשים צריך לאירוח?',
     answer: 'כלל אצבע: 8 עד 10 ביסים לאדם בסך הכול, ומגש פסטה או קערת סלט לכל 10 עד 12 סועדים. לאירוע של 20 איש מתאים בדרך כלל שני מגשי מאפים, מגש מיני פיצות, פסטה וסלט, ובדיוק לשם כך יש חבילת החגיגה.',
@@ -366,6 +391,10 @@ export const cateringFaq = [
   {
     question: 'כמה זמן מראש צריך להזמין?',
     answer: 'בדרך כלל 12 שעות מראש מספיקות. אנחנו מכינים הכול טרי לכל הזמנה ולא מחזיקים מלאי מוכן, אז שווה להתקשר ולתאם.',
+  },
+  {
+    question: 'יש משלוח של מגשי אירוח בראשון לציון?',
+    answer: 'כן. משלוח לכל ראשון לציון ב־25 ₪, או איסוף עצמי מהפיצרייה בז׳בוטינסקי 16, מול היכל התרבות.',
   },
   {
     question: 'האם הקייטרינג כשר?',
