@@ -367,6 +367,8 @@ function perGuestRange() {
   return [Math.floor(Math.min(...perGuest)), Math.ceil(Math.max(...perGuest))];
 }
 const [perGuestLow, perGuestHigh] = perGuestRange();
+export const cateringPerGuest = { low: perGuestLow, high: perGuestHigh };
+export const cateringMinimum = 400;
 const shekels = (value: number) => value.toLocaleString('en-US');
 const cheapestTray = Math.min(...cateringSections.flatMap((section) => section.items.flatMap((item) => (item.variants ?? [item]).map((variant) => variant.price))));
 

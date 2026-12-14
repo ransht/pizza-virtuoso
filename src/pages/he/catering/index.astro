@@ -2,11 +2,24 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import GuideShell from '../../../components/GuideShell.astro';
 import business from '../../../content/business/config.json';
-import { cateringFaq, cateringOccasions, cateringPackages, cateringPath, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { cateringFaq, cateringMinimum, cateringOccasions, cateringPackages, cateringPath, cateringPerGuest, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
 import { guidePath } from '../../../content/guide/pizza-guide';
 import { dictionaries } from '../../../lib/i18n';
 
 const t = dictionaries.he;
+// A dish shows its photo once src/assets/catering/<id>.(png|jpg|webp) exists; Astro resizes it
+// to WebP at build time. Until then the card shows a coloured placeholder with the dish name.
+const photos = import.meta.glob<{ default: ImageMetadata }>('../../../assets/catering/*.{png,jpg,jpeg,webp}', { eager: true });
+const photo = (id: string) => Object.entries(photos).find(([path]) => path.split('/').pop()!.replace(/\.\w+$/, '') === id)?.[1].default;
+const heroPhoto = photo('hero');
+const minPackage = Math.min(...cateringPackages.map((pack) => pack.price));
+const guestCount = (guests: string) => guests.match(/\d+/g)!.map(Number);
+const perGuest = (pack: (typeof cateringPackages)[number]) => {
+  const [low, high] = guestCount(pack.guests);
+  return `${Math.floor(pack.price / high)}–${Math.ceil(pack.price / low)}`;
+};
 const origin = import.meta.env.PUBLIC_SITE_URL || Astro.site?.origin || Astro.url.origin;
 const abs = (path: string) => new URL(path, origin).href;
 const restaurantId = abs('/#restaurant');
@@ -92,86 +105,117 @@ const faq = {
 }}>
   <GuideShell {t} label="קייטרינג חלבי" trackLocation="catering" crumbs={[{ label: t.hero.brand, href: '/he/' }, { label: 'קייטרינג חלבי' }]}>
     <div class="guide-article catering">
-      <header class="guide-hero">
-        <div class="guide-hero-copy">
-          <p class="section-kicker">כשר · טרי · מגשים שכולם מתנפלים עליהם</p>
-          <h1>קייטרינג חלבי ומגשי אירוח בראשון לציון</h1>
-          <p class="guide-lead">מהפיצרייה מול היכל התרבות: בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
+      <header class="catering-hero">
+        <div class="catering-hero-copy">
+          <p class="section-kicker">כשר חלבי · טרי · ראשון לציון</p>
+          <h1>קייטרינג חלבי ומגשי אירוח <em>בראשון לציון</em></h1>
+          <p class="catering-hero-lead">מהפיצרייה מול היכל התרבות: בורקס ממולא, מלאווח, ברוסקטות, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
           <div class="catering-hero-actions">
-            <a class="button button-primary" href="#packages">לחבילות האירוח</a>
-            <a class="button button-outline" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
+            <a class="button button-order" href="#packages">לחבילות האירוח</a>
+            <a class="button button-ghost" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
           </div>
+          <ul class="catering-facts">
+            <li><strong>מ־<bdi>{cateringPerGuest.low}</bdi> ₪</strong><span>לאורח בחבילה</span></li>
+            <li><strong>12 שעות</strong><span>מראש מספיקות</span></li>
+            <li><strong><bdi>25</bdi> ₪</strong><span>משלוח בכל העיר</span></li>
+          </ul>
         </div>
-        <img src="/images/hero/hero-pizza-1100.webp" width="1100" height="619" alt="פיצה חמה עם מוצרלה נמתחת מהתנור של פיצה וירטואוז" loading="eager" decoding="async" fetchpriority="high" />
+        <div class="catering-hero-media">
+          {heroPhoto
+            ? <Image src={heroPhoto} widths={[640, 1100, 1600]} sizes="(max-width: 820px) 100vw, 500px" alt="שולחן אירוח חלבי עם מגשים של פיצה וירטואוז" loading="eager" fetchpriority="high" />
+            : <img src="/images/hero/hero-pizza-1100.webp" width="1100" height="619" alt="פיצה חמה עם מוצרלה נמתחת מהתנור של פיצה וירטואוז" loading="eager" decoding="async" fetchpriority="high" />}
+          <p class="catering-hero-badge"><span>חבילות מ־</span><strong><bdi>{minPackage}</bdi> ₪</strong></p>
+        </div>
       </header>
 
-      <section class="catering-quality" aria-labelledby="quality-title">
-        <h2 id="quality-title">מה נכנס לכל מגש</h2>
-        <ul>
-          {cateringQuality.map((point) => <li><h3>{point.title}</h3><p>{point.body}</p></li>)}
-        </ul>
-      </section>
+      <ol class="catering-steps" aria-label="איך זה עובד">
+        <li><span>1</span><p><strong>בוחרים מגשים</strong> חבילה מוכנה או מרכיבים לבד, עם מילויים ורטבים</p></li>
+        <li><span>2</span><p><strong>שולחים בוואטסאפ</strong> ההזמנה נכתבת לבד, רק מוסיפים תאריך ושעה</p></li>
+        <li><span>3</span><p><strong>מגיע מוכן להגשה</strong> במגשים חד־פעמיים, באיסוף או במשלוח</p></li>
+      </ol>
 
-      <section class="catering-packages" id="packages" aria-labelledby="packages-title">
-        <h2 id="packages-title">חבילות קייטרינג חלבי לפי מספר האורחים</h2>
-        <p class="catering-section-note">בחרנו בשבילכם שילוב מאוזן. משתלם יותר מהזמנת כל מגש בנפרד.</p>
+      <nav class="catering-nav" aria-label="קטגוריות בתפריט">
+        <ul>
+          <li><a href="#packages" data-nav="packages">חבילות</a></li>
+          {cateringSections.map((section) => <li><a href={`#${section.id}`} data-nav={section.id}>{section.title}</a></li>)}
+        </ul>
+      </nav>
+
+      <section class="catering-packages" id="packages" aria-labelledby="packages-title" data-spy>
+        <div class="catering-section-head">
+          <h2 id="packages-title">חבילות קייטרינג חלבי לפי מספר האורחים</h2>
+          <p class="catering-section-note">בחרנו בשבילכם שילוב מאוזן. משתלם יותר מהזמנת כל מגש בנפרד.</p>
+        </div>
         <ul class="catering-package-list">
           {cateringPackages.map((pack) => (
             <li class:list={['catering-package', { featured: pack.tag }]}>
               {pack.tag && <span class="catering-tag">{pack.tag}</span>}
-              <h3>חבילת {pack.name}</h3>
               <p class="catering-guests">{pack.guests}</p>
+              <h3>חבילת {pack.name}</h3>
+              <p class="catering-price"><bdi>{pack.price.toLocaleString('en-US')}</bdi> ₪<small>≈ <bdi>{perGuest(pack)}</bdi> ₪ לאורח</small></p>
               <ul>{pack.includes.map((line) => <li>{line}</li>)}</ul>
-              <p class="catering-price"><bdi>{pack.price}</bdi> ₪</p>
-              <button class="button button-primary" type="button" data-add={`pack-${pack.id}`}>הוספה להזמנה</button>
+              <button class="button" type="button" data-add={`pack-${pack.id}`}>הוספה להזמנה</button>
             </li>
           ))}
         </ul>
         <p class="catering-package-note">את המילויים והרטבים שבחבילה בוחרים יחד איתנו כשמאשרים את ההזמנה בוואטסאפ.</p>
       </section>
 
-      {cateringSections.map((section) => (
-        <section class="catering-section" id={section.id} aria-labelledby={`${section.id}-title`}>
-          <h2 id={`${section.id}-title`}>{section.title}</h2>
-          {section.note && <p class="catering-section-note">{section.note}</p>}
+      {cateringSections.map((section, index) => (
+        <section class="catering-section" id={section.id} aria-labelledby={`${section.id}-title`} data-spy>
+          <div class="catering-section-head">
+            <p class="catering-section-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</p>
+            <h2 id={`${section.id}-title`}>{section.title}</h2>
+            {section.note && <p class="catering-section-note">{section.note}</p>}
+          </div>
           <ul class="catering-items">
-            {section.items.map((item) => (
-              <li class="catering-item">
-                <div class="catering-item-head">
-                  <h3>{item.name}</h3>
-                  {item.tag && <span class="catering-tag">{item.tag}</span>}
-                </div>
-                <p>{item.description}</p>
-                {item.choices && (
-                  <fieldset class="catering-choice" data-choice={item.id} data-min={item.choices.min} data-max={item.choices.max} data-none={item.choices.none ?? ''}>
-                    <legend>{item.choices.label}</legend>
-                    <div class="catering-chips">
-                      {item.choices.options.map((option) => (
-                        <label class="catering-chip"><input type={item.choices!.max === 1 ? 'radio' : 'checkbox'} name={`choice-${item.id}`} value={option} /><span>{option}</span></label>
-                      ))}
-                    </div>
-                    <p class="catering-choice-hint" data-choice-hint hidden>{item.choices.min === item.choices.max ? `צריך לבחור ${item.choices.min === 1 ? 'אחד' : item.choices.min}` : `צריך לבחור לפחות ${item.choices.min === 1 ? 'אחד' : item.choices.min}`}</p>
-                  </fieldset>
-                )}
-                <div class="catering-item-foot">
-                  {(item.variants ?? [{ id: '', label: '', size: item.size, price: item.price }]).map((variant) => {
-                    const name = variant.label ? `${item.name} ${variant.label}` : item.name;
-                    return (
-                      <div class="catering-variant">
-                        {variant.label && <strong class="catering-variant-label">{variant.label}</strong>}
-                        <span class="catering-size">{variant.size}</span>
-                        <span class="catering-price"><bdi>{variant.price}</bdi> ₪</span>
-                        <div class="catering-qty" data-qty={variant.id ? `${item.id}-${variant.id}` : item.id} data-item={item.id} data-name={name} data-price={variant.price}>
-                          <button type="button" data-step="-1" aria-label={`פחות ${name}`}>−</button>
-                          <output aria-live="polite" aria-label={`כמות ${name}`}>0</output>
-                          <button type="button" data-step="1" aria-label={`עוד ${name}`}>+</button>
+            {section.items.map((item) => {
+              const src = photo(item.id);
+              return (
+                <li class="catering-item" data-section={section.id}>
+                  <div class="catering-media">
+                    {src
+                      ? <Image src={src} widths={[400, 800]} sizes="(max-width: 700px) 100vw, 360px" alt={item.name} />
+                      : <span class="catering-media-art" aria-hidden="true">{section.title}</span>}
+                    {item.tag && <span class="catering-tag">{item.tag}</span>}
+                  </div>
+                  <div class="catering-item-body">
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                    {item.choices && (
+                      <fieldset class="catering-choice" data-choice={item.id} data-min={item.choices.min} data-max={item.choices.max} data-none={item.choices.none ?? ''}>
+                        <legend>{item.choices.label}</legend>
+                        <div class="catering-chips">
+                          {item.choices.options.map((option) => (
+                            <label class="catering-chip"><input type={item.choices!.max === 1 ? 'radio' : 'checkbox'} name={`choice-${item.id}`} value={option} /><span>{option}</span></label>
+                          ))}
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </li>
-            ))}
+                        <p class="catering-choice-hint" data-choice-hint hidden>{item.choices.min === item.choices.max ? `צריך לבחור ${item.choices.min === 1 ? 'אחד' : item.choices.min}` : `צריך לבחור לפחות ${item.choices.min === 1 ? 'אחד' : item.choices.min}`}</p>
+                      </fieldset>
+                    )}
+                    <div class="catering-item-foot">
+                      {(item.variants ?? [{ id: '', label: '', size: item.size, price: item.price }]).map((variant) => {
+                        const name = variant.label ? `${item.name} ${variant.label}` : item.name;
+                        return (
+                          <div class="catering-variant">
+                            <span class="catering-variant-info">
+                              {variant.label && <strong class="catering-variant-label">{variant.label}</strong>}
+                              <span class="catering-size">{variant.size}</span>
+                            </span>
+                            <span class="catering-price"><bdi>{variant.price}</bdi> ₪</span>
+                            <div class="catering-qty" data-qty={variant.id ? `${item.id}-${variant.id}` : item.id} data-item={item.id} data-name={name} data-price={variant.price}>
+                              <button type="button" data-step="-1" aria-label={`פחות ${name}`}>−</button>
+                              <output aria-live="polite" aria-label={`כמות ${name}`}>0</output>
+                              <button type="button" data-step="1" aria-label={`עוד ${name}`}>+</button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
@@ -181,6 +225,13 @@ const faq = {
         {cateringPackages.map((pack) => <div class="catering-qty" data-qty={`pack-${pack.id}`} data-name={`חבילת ${pack.name} (${pack.guests})`} data-price={pack.price}><output>0</output></div>)}
       </div>
 
+      <section class="catering-quality" aria-labelledby="quality-title">
+        <h2 id="quality-title">מה נכנס לכל מגש</h2>
+        <ul>
+          {cateringQuality.map((point, index) => <li><span aria-hidden="true">{['🫒', '✡', '🥬'][index] ?? '•'}</span><h3>{point.title}</h3><p>{point.body}</p></li>)}
+        </ul>
+      </section>
+
       <section class="catering-occasions" aria-labelledby="occasions-title">
         <h2 id="occasions-title">קייטרינג חלבי לכל אירוע בראשון לציון</h2>
         <p>שולחן חלבי עשיר מתאים כמעט לכל שמחה, והוא קל יותר לארח ממה שנדמה: מגיע במגשים, מוכן להגשה, בלי כלים ובלי מטבח. מזמינים אצלנו קייטרינג חלבי ל:</p>
@@ -188,33 +239,40 @@ const faq = {
         <p>הפיצרייה נמצאת ב<a href="/he/#contact">ז׳בוטינסקי 16, מול היכל התרבות</a>. שולחים לכל שכונות ראשון לציון, או שאתם אוספים בדרך לאירוע. רוצים גם פיצות משפחתיות לצד המגשים? <a href={guidePath('party')}>כך מחשבים כמה פיצות להזמין לאירוע</a>, ואת המחירים תמצאו ב<a href="/he/#menu">תפריט הפיצרייה</a>.</p>
       </section>
 
-      <section class="catering-terms" aria-labelledby="terms-title">
-        <h2 id="terms-title">איך מזמינים קייטרינג חלבי</h2>
-        <ol>{cateringTerms.map((line) => <li>{line}</li>)}</ol>
-      </section>
+      <div class="catering-info">
+        <section class="catering-terms" aria-labelledby="terms-title">
+          <h2 id="terms-title">איך מזמינים קייטרינג חלבי</h2>
+          <ol>{cateringTerms.map((line) => <li>{line}</li>)}</ol>
+        </section>
 
-      <section class="catering-faq faq-list" aria-labelledby="catering-faq-title">
-        <h2 id="catering-faq-title">שאלות נפוצות על הקייטרינג</h2>
-        {cateringFaq.map((item) => (
-          <details>
-            <summary>{item.question}</summary>
-            <p>{item.answer}</p>
-          </details>
-        ))}
-      </section>
+        <section class="catering-faq faq-list" aria-labelledby="catering-faq-title">
+          <h2 id="catering-faq-title">שאלות נפוצות על הקייטרינג</h2>
+          {cateringFaq.map((item) => (
+            <details>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </section>
+      </div>
     </div>
 
     <div class="catering-cart" data-cart hidden>
       <div class="catering-cart-inner">
-        <p><strong data-cart-count>0</strong> פריטים · <strong><bdi data-cart-total>0</bdi> ₪</strong></p>
-        <button class="catering-cart-clear" type="button" data-cart-clear>ניקוי</button>
+        <details class="catering-cart-details">
+          <summary><span class="catering-cart-count"><bdi data-cart-count>0</bdi></span> פריטים · <strong><bdi data-cart-total>0</bdi> ₪</strong><span class="catering-cart-toggle">ההזמנה שלי</span></summary>
+          <ul class="catering-cart-lines" data-cart-lines></ul>
+          <button class="catering-cart-clear" type="button" data-cart-clear>ניקוי ההזמנה</button>
+        </details>
+        <div class="catering-cart-meter" aria-hidden="true"><span data-cart-meter></span></div>
+        <p class="catering-cart-min" data-cart-min></p>
         <a class="button button-order" href={whatsappBase} target="_blank" rel="noopener noreferrer" data-cart-send data-track="whatsapp_click" data-track-location="catering-cart">שליחת ההזמנה בוואטסאפ</a>
       </div>
     </div>
   </GuideShell>
 </BaseLayout>
 
-<script is:inline define:vars={{ whatsappBase, minimum: 400 }}>
+<script is:inline define:vars={{ whatsappBase, minimum: cateringMinimum }}>
   const steppers = [...document.querySelectorAll('[data-qty]')];
   const cart = document.querySelector('[data-cart]');
   const send = document.querySelector('[data-cart-send]');
@@ -222,15 +280,18 @@ const faq = {
   const choices = new Map([...document.querySelectorAll('[data-choice]')].map((el) => [el.dataset.choice, el]));
   const picked = (el) => [...el.querySelectorAll('input:checked')].map((input) => input.value);
   const itemQty = (item) => steppers.filter((el) => el.dataset.item === item).reduce((sum, el) => sum + count.get(el.dataset.qty), 0);
+  let lastUnits = 0;
 
   function render() {
     let total = 0;
     let units = 0;
     const lines = [];
+    const view = [];
     for (const el of steppers) {
       const qty = count.get(el.dataset.qty);
       el.querySelector('output').textContent = qty;
       el.classList.toggle('active', qty > 0);
+      el.closest('.catering-item')?.classList.toggle('in-cart', itemQty(el.dataset.item) > 0);
       const choice = choices.get(el.dataset.item);
       let detail = '';
       if (choice) {
@@ -246,15 +307,36 @@ const faq = {
       units += qty;
       total += qty * Number(el.dataset.price);
       lines.push(`• ${qty} × ${el.dataset.name}${detail} (${qty * Number(el.dataset.price)} ₪)`);
+      view.push([`${qty} × ${el.dataset.name}${detail}`, qty * Number(el.dataset.price)]);
     }
     document.querySelectorAll('[data-add]').forEach((button) => {
       const qty = count.get(button.dataset.add);
       button.textContent = qty ? `בהזמנה (${qty}) · עוד אחת` : 'הוספה להזמנה';
+      button.closest('.catering-package')?.classList.toggle('in-cart', qty > 0);
     });
     cart.hidden = units === 0;
     document.body.classList.toggle('catering-cart-open', units > 0);
     cart.querySelector('[data-cart-count]').textContent = units;
-    cart.querySelector('[data-cart-total]').textContent = total;
+    cart.querySelector('[data-cart-total]').textContent = total.toLocaleString('en-US');
+    const list = cart.querySelector('[data-cart-lines]');
+    list.replaceChildren(...view.map(([label, sum]) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      const price = document.createElement('bdi');
+      name.textContent = label;
+      price.textContent = `${sum} ₪`;
+      li.append(name, price);
+      return li;
+    }));
+    cart.querySelector('[data-cart-meter]').style.inlineSize = `${Math.min(100, (total / minimum) * 100)}%`;
+    cart.classList.toggle('reached', total >= minimum);
+    cart.querySelector('[data-cart-min]').textContent = total >= minimum ? 'עברתם את המינימום, אפשר לשלוח ✓' : `עוד ${minimum - total} ₪ להזמנה המינימלית (${minimum} ₪)`;
+    if (units > lastUnits && !cart.hidden) {
+      cart.classList.remove('bump');
+      void cart.offsetWidth;
+      cart.classList.add('bump');
+    }
+    lastUnits = units;
     const note = total < minimum ? `\n(ידוע לי שההזמנה המינימלית היא ${minimum} ₪)` : '';
     const text = `היי, אשמח להזמין קייטרינג חלבי:\n${lines.join('\n')}\nסה״כ משוער: ${total} ₪${note}\n\nתאריך ושעה: \nאיסוף או משלוח (כתובת): \nשם: `;
     send.href = `${whatsappBase}?text=${encodeURIComponent(text)}`;
@@ -271,6 +353,7 @@ const faq = {
     } else if (event.target.closest('[data-cart-clear]')) {
       for (const id of count.keys()) count.set(id, 0);
       document.querySelectorAll('[data-choice] input').forEach((input) => { input.checked = false; });
+      cart.querySelector('details').open = false;
     } else return;
     render();
   });
@@ -284,4 +367,19 @@ const faq = {
     render();
   });
   render();
+
+  // Category bar: highlight the section being read and keep its chip in view.
+  const links = new Map([...document.querySelectorAll('[data-nav]')].map((a) => [a.dataset.nav, a]));
+  const navList = document.querySelector('.catering-nav ul');
+  const spy = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      links.forEach((a) => a.removeAttribute('aria-current'));
+      const link = links.get(entry.target.id);
+      if (!link) continue;
+      link.setAttribute('aria-current', 'true');
+      navList.scrollTo({ left: link.offsetLeft - navList.clientWidth / 2 + link.clientWidth / 2, behavior: 'smooth' });
+    }
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('[data-spy]').forEach((section) => spy.observe(section));
 </script>
