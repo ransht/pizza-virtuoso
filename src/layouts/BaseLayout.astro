@@ -124,7 +124,19 @@ const faqPage = {
   inLanguage,
   mainEntity: t.faq.items.map(({ question, answer }) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
 };
-const jsonLd = { '@context': 'https://schema.org', '@graph': isHomePage ? [restaurant, website, webPage, menuSchema, faqPage] : [website, ...structuredData] };
+// Google does not resolve @id references across pages, so pages other than the homepage
+// carry a minimal copy of the Restaurant node for author/publisher references to resolve to.
+const restaurantRef = {
+  '@type': 'Restaurant',
+  '@id': restaurantId,
+  name: business.name,
+  alternateName: business.alternateName,
+  url: new URL('/he/', origin).href,
+  logo: new URL('/favicon.svg', origin).href,
+  ...(restaurant.telephone ? { telephone: restaurant.telephone } : {}),
+  ...(restaurant.address ? { address: restaurant.address } : {}),
+};
+const jsonLd = { '@context': 'https://schema.org', '@graph': isHomePage ? [restaurant, website, webPage, menuSchema, faqPage] : [restaurantRef, website, ...structuredData] };
 ---
 <!doctype html>
 <html lang={lang} dir={direction(lang)}>
