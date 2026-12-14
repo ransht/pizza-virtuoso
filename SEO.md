@@ -39,7 +39,7 @@ The menu, location, kosher and ordering intents are consolidated on the substant
 - The `Restaurant` `@id` is `https://pizzavirtuoso.co.il/#restaurant`. The ordering site references the same `@id`; never change it.
 - The `Menu` node is generated from `src/content/menu/menu.json` and the language dictionaries, the same sources as the visible menu, so prices in schema always equal the prices on the page. `pnpm validate:seo` fails if they diverge.
 - Menu photos are illustrative, so they are deliberately left out of `MenuItem`. Add them once real dish photos replace them.
-- No `AggregateRating` or `Review` markup: Google ignores self-published ratings for local businesses. The page shows the Google rating as a dated snapshot (`googleRating` in the business config, 4.8 from 107 reviews on 6 October 2026) with a link to the profile, and no review texts are copied onto the site.
+- No `AggregateRating` or `Review` markup: Google ignores self-published ratings for local businesses. The page shows the Google rating as a dated snapshot (`googleRating` in the business config, 4.8 from 136 reviews on 14 December 2026) with a link to the profile, and no review texts are copied onto the site.
 
 ## Google Search Console after deployment
 
