@@ -130,7 +130,7 @@ const faq = {
                         <label class="catering-chip"><input type={item.choices!.max === 1 ? 'radio' : 'checkbox'} name={`choice-${item.id}`} value={option} /><span>{option}</span></label>
                       ))}
                     </div>
-                    <p class="catering-choice-hint" data-choice-hint hidden>{item.choices.min === item.choices.max ? `צריך לבחור ${item.choices.min === 1 ? 'אחד' : item.choices.min}` : `צריך לבחור לפחות ${item.choices.min}`}</p>
+                    <p class="catering-choice-hint" data-choice-hint hidden>{item.choices.min === item.choices.max ? `צריך לבחור ${item.choices.min === 1 ? 'אחד' : item.choices.min}` : `צריך לבחור לפחות ${item.choices.min === 1 ? 'אחד' : item.choices.min}`}</p>
                   </fieldset>
                 )}
                 <div class="catering-item-foot">
