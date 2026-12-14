@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { guidePages, guidePath, guidePublished } from '../content/guide/pizza-guide';
+import { cateringPath, cateringPublished } from '../content/catering/catering';
 
 // Pages that exist in both languages; each entry lists its full hreflang set.
 const localizedPaths = ['/', '/accessibility/'];
@@ -7,7 +8,7 @@ const localizedPaths = ['/', '/accessibility/'];
 // lastmod is each article's publish date; the hub changes whenever an article is added.
 const articles = guidePages.map((page) => ({ path: guidePath(page.slug), lastmod: page.published ?? guidePublished }));
 const hubLastmod = articles.map((article) => article.lastmod).sort().at(-1) ?? guidePublished;
-const hebrewOnly = [{ path: guidePath(), lastmod: hubLastmod }, ...articles];
+const hebrewOnly = [{ path: cateringPath, lastmod: cateringPublished }, { path: guidePath(), lastmod: hubLastmod }, ...articles];
 
 export const GET: APIRoute = ({ site }) => {
   const origin = site?.origin || 'https://pizzavirtuoso.co.il';

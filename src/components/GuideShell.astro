@@ -51,7 +51,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 <footer class="site-footer">
   <div class="page-shell footer-grid">
     <div><p class="footer-brand">{t.hero.brand}</p><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a><br /><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location={`${trackLocation}-footer`}><bdi>{business.telephoneDisplay}</bdi></a></address><p>{t.footer.tagline}</p></div>
-    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location={`${trackLocation}-footer`}>{t.nav.order}</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה</a></p>
+    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location={`${trackLocation}-footer`}>{t.nav.order}</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה</a><br /><a class="footer-accessibility" href="/he/catering/">קייטרינג חלבי</a></p>
     <p>© {new Date().getFullYear()} {t.hero.brand}. {t.footer.rights}<br /><a class="footer-accessibility" href="/he/accessibility/">הצהרת נגישות</a></p>
   </div>
 </footer>

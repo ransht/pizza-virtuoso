@@ -1,0 +1,212 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import GuideShell from '../../../components/GuideShell.astro';
+import business from '../../../content/business/config.json';
+import { cateringFaq, cateringPackages, cateringPath, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { dictionaries } from '../../../lib/i18n';
+
+const t = dictionaries.he;
+const origin = import.meta.env.PUBLIC_SITE_URL || Astro.site?.origin || Astro.url.origin;
+const abs = (path: string) => new URL(path, origin).href;
+const restaurantId = abs('/#restaurant');
+const whatsappBase = `https://wa.me/${business.whatsapp.replace('+', '')}`;
+const ask = (text: string) => `${whatsappBase}?text=${encodeURIComponent(text)}`;
+const title = 'קייטרינג חלבי בראשון לציון | מגשי אירוח | פיצה וירטואוז';
+const description = 'מגשי אירוח חלביים כשרים: בורקס במילוי ביצה, מיני פיצות, פוקאצ׳ות, פסטות וסלטים. חבילות ל־10 עד 40 איש, איסוף או משלוח בראשון לציון.';
+
+const menu = {
+  '@type': 'Menu',
+  '@id': abs(`${cateringPath}#menu`),
+  name: 'תפריט קייטרינג חלבי',
+  inLanguage: 'he-IL',
+  hasMenuSection: [
+    ...cateringSections.map((section) => ({
+      '@type': 'MenuSection',
+      name: section.title,
+      hasMenuItem: section.items.map((item) => ({
+        '@type': 'MenuItem',
+        name: item.name,
+        description: `${item.description} (${item.size})`,
+        suitableForDiet: 'https://schema.org/VegetarianDiet',
+        offers: { '@type': 'Offer', price: item.price, priceCurrency: 'ILS' },
+      })),
+    })),
+    {
+      '@type': 'MenuSection',
+      name: 'חבילות אירוח',
+      hasMenuItem: cateringPackages.map((pack) => ({
+        '@type': 'MenuItem',
+        name: `חבילת ${pack.name} (${pack.guests})`,
+        description: pack.includes.join(', '),
+        offers: { '@type': 'Offer', price: pack.price, priceCurrency: 'ILS' },
+      })),
+    },
+  ],
+};
+const page = {
+  '@type': 'WebPage',
+  '@id': abs(`${cateringPath}#main`),
+  url: abs(cateringPath),
+  name: title,
+  description,
+  inLanguage: 'he-IL',
+  about: { '@id': restaurantId },
+  mainEntity: { '@id': menu['@id'] },
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t.hero.brand, item: abs('/he/') },
+      { '@type': 'ListItem', position: 2, name: 'קייטרינג חלבי', item: abs(cateringPath) },
+    ],
+  },
+};
+const faq = {
+  '@type': 'FAQPage',
+  '@id': abs(`${cateringPath}#faq`),
+  mainEntity: cateringFaq.map(({ question, answer }) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
+};
+---
+<BaseLayout lang="he" {t} canonicalPath={cateringPath} languageAlternates={false} structuredData={[page, menu, faq]} meta={{
+  title,
+  description,
+  image: '/images/og-pizza.jpg',
+  imageAlt: 'מגשי פיצה ומאפים של פיצה וירטואוז',
+}}>
+  <GuideShell {t} label="קייטרינג חלבי" trackLocation="catering" crumbs={[{ label: t.hero.brand, href: '/he/' }, { label: 'קייטרינג חלבי' }]}>
+    <div class="guide-article catering">
+      <header class="guide-hero">
+        <div class="guide-hero-copy">
+          <p class="section-kicker">קייטרינג חלבי · כשר</p>
+          <h1>מגשי אירוח שכולם מתנפלים עליהם</h1>
+          <p class="guide-lead">בורקס ממולא, מיני פיצות מהתנור, פוקאצ׳ות מתובלות, פסטות וסלטים. הכול חלבי, טרי ומוכן להגשה, לברית, ליום הולדת, לישיבת צוות או לשבת חתן.</p>
+          <div class="catering-hero-actions">
+            <a class="button button-primary" href="#packages">לחבילות האירוח</a>
+            <a class="button button-outline" href={ask('היי, אשמח להצעת מחיר לקייטרינג חלבי 🙂')} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="catering-hero">שאלה בוואטסאפ</a>
+          </div>
+        </div>
+        <img src="/images/hero/hero-pizza-1100.webp" width="1100" height="619" alt="פיצה חמה עם מוצרלה נמתחת מהתנור של פיצה וירטואוז" loading="eager" decoding="async" fetchpriority="high" />
+      </header>
+
+      <section class="catering-packages" id="packages" aria-labelledby="packages-title">
+        <h2 id="packages-title">חבילות אירוח</h2>
+        <p class="catering-section-note">בחרנו בשבילכם שילוב מאוזן. משתלם יותר מהזמנת כל מגש בנפרד.</p>
+        <ul class="catering-package-list">
+          {cateringPackages.map((pack) => (
+            <li class:list={['catering-package', { featured: pack.tag }]}>
+              {pack.tag && <span class="catering-tag">{pack.tag}</span>}
+              <h3>חבילת {pack.name}</h3>
+              <p class="catering-guests">{pack.guests}</p>
+              <ul>{pack.includes.map((line) => <li>{line}</li>)}</ul>
+              <p class="catering-price"><bdi>{pack.price}</bdi> ₪</p>
+              <button class="button button-primary" type="button" data-add={`pack-${pack.id}`}>הוספה להזמנה</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {cateringSections.map((section) => (
+        <section class="catering-section" id={section.id} aria-labelledby={`${section.id}-title`}>
+          <h2 id={`${section.id}-title`}>{section.title}</h2>
+          {section.note && <p class="catering-section-note">{section.note}</p>}
+          <ul class="catering-items">
+            {section.items.map((item) => (
+              <li class="catering-item">
+                <div class="catering-item-head">
+                  <h3>{item.name}</h3>
+                  {item.tag && <span class="catering-tag">{item.tag}</span>}
+                </div>
+                <p>{item.description}</p>
+                {item.options && <p class="catering-options">{item.options}</p>}
+                <div class="catering-item-foot">
+                  <span class="catering-size">{item.size}</span>
+                  <span class="catering-price"><bdi>{item.price}</bdi> ₪</span>
+                  <div class="catering-qty" data-qty={item.id} data-name={item.name} data-price={item.price}>
+                    <button type="button" data-step="-1" aria-label={`פחות ${item.name}`}>−</button>
+                    <output aria-live="polite" aria-label={`כמות ${item.name}`}>0</output>
+                    <button type="button" data-step="1" aria-label={`עוד ${item.name}`}>+</button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {/* Package steppers live off-screen; the package buttons above drive them. */}
+      <div hidden>
+        {cateringPackages.map((pack) => <div class="catering-qty" data-qty={`pack-${pack.id}`} data-name={`חבילת ${pack.name} (${pack.guests})`} data-price={pack.price}><output>0</output></div>)}
+      </div>
+
+      <section class="catering-terms" aria-labelledby="terms-title">
+        <h2 id="terms-title">איך מזמינים</h2>
+        <ol>{cateringTerms.map((line) => <li>{line}</li>)}</ol>
+      </section>
+
+      <section class="catering-faq faq-list" aria-labelledby="catering-faq-title">
+        <h2 id="catering-faq-title">שאלות נפוצות על הקייטרינג</h2>
+        {cateringFaq.map((item) => (
+          <details>
+            <summary>{item.question}</summary>
+            <p>{item.answer}</p>
+          </details>
+        ))}
+      </section>
+    </div>
+
+    <div class="catering-cart" data-cart hidden>
+      <div class="catering-cart-inner">
+        <p><strong data-cart-count>0</strong> פריטים · <strong><bdi data-cart-total>0</bdi> ₪</strong></p>
+        <button class="catering-cart-clear" type="button" data-cart-clear>ניקוי</button>
+        <a class="button button-order" href={whatsappBase} target="_blank" rel="noopener noreferrer" data-cart-send data-track="whatsapp_click" data-track-location="catering-cart">שליחת ההזמנה בוואטסאפ</a>
+      </div>
+    </div>
+  </GuideShell>
+</BaseLayout>
+
+<script is:inline define:vars={{ whatsappBase, minimum: 400 }}>
+  const steppers = [...document.querySelectorAll('[data-qty]')];
+  const cart = document.querySelector('[data-cart]');
+  const send = document.querySelector('[data-cart-send]');
+  const count = new Map(steppers.map((el) => [el.dataset.qty, 0]));
+
+  function render() {
+    let total = 0;
+    let units = 0;
+    const lines = [];
+    for (const el of steppers) {
+      const qty = count.get(el.dataset.qty);
+      el.querySelector('output').textContent = qty;
+      el.classList.toggle('active', qty > 0);
+      if (!qty) continue;
+      units += qty;
+      total += qty * Number(el.dataset.price);
+      lines.push(`• ${qty} × ${el.dataset.name} (${qty * Number(el.dataset.price)} ₪)`);
+    }
+    document.querySelectorAll('[data-add]').forEach((button) => {
+      const qty = count.get(button.dataset.add);
+      button.textContent = qty ? `בהזמנה (${qty}) · עוד אחת` : 'הוספה להזמנה';
+    });
+    cart.hidden = units === 0;
+    document.body.classList.toggle('catering-cart-open', units > 0);
+    cart.querySelector('[data-cart-count]').textContent = units;
+    cart.querySelector('[data-cart-total]').textContent = total;
+    const note = total < minimum ? `\n(ידוע לי שההזמנה המינימלית היא ${minimum} ₪)` : '';
+    const text = `היי, אשמח להזמין קייטרינג חלבי:\n${lines.join('\n')}\nסה״כ משוער: ${total} ₪${note}\n\nתאריך ושעה: \nאיסוף או משלוח (כתובת): \nשם: `;
+    send.href = `${whatsappBase}?text=${encodeURIComponent(text)}`;
+  }
+
+  document.addEventListener('click', (event) => {
+    const step = event.target.closest('[data-step]');
+    const add = event.target.closest('[data-add]');
+    if (step) {
+      const id = step.closest('[data-qty]').dataset.qty;
+      count.set(id, Math.max(0, count.get(id) + Number(step.dataset.step)));
+    } else if (add) {
+      count.set(add.dataset.add, count.get(add.dataset.add) + 1);
+    } else if (event.target.closest('[data-cart-clear]')) {
+      for (const id of count.keys()) count.set(id, 0);
+    } else return;
+    render();
+  });
+  render();
+</script>

@@ -185,6 +185,7 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
           <h2 id="party-title">{t.party.title}</h2>
           <p class="party-body">{t.party.body}</p>
           <p class="story-guide-link"><a href={guidePath('party')}>איך מחשבים כמה משולשים לילד ולמבוגר<span aria-hidden="true">←</span></a></p>
+          <p class="story-guide-link"><a href="/he/catering/">חדש: קייטרינג חלבי, מגשי בורקס ממולא, מיני פיצות, פוקאצ׳ות ופסטות<span aria-hidden="true">←</span></a></p>
         </div>
         <a class="button button-primary" href={business.calcUrl} data-track="calculator_click" data-track-location="party">{t.party.action}</a>
       </div>
@@ -369,7 +370,7 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
 <footer class="site-footer">
   <div class="page-shell footer-grid">
     <div><p class="footer-brand">{t.hero.brand}</p><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a><br /><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="footer"><bdi>{business.telephoneDisplay}</bdi></a></address><p>{t.footer.tagline}</p></div>
-    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.nav.order}</a>{lang === 'he' && <><br /><a class="footer-accessibility" href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a></>}</p>
+    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.nav.order}</a>{lang === 'he' && <><br /><a class="footer-accessibility" href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a><br /><a class="footer-accessibility" href="/he/catering/">קייטרינג חלבי ומגשי אירוח</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a></>}</p>
     <p>© {new Date().getFullYear()} {t.hero.brand}. {t.footer.rights}<br /><a class="footer-accessibility" href={`/${lang}/accessibility/`}>{lang === 'he' ? 'הצהרת נגישות' : 'Accessibility statement'}</a></p>
   </div>
 </footer>

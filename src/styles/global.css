@@ -571,3 +571,48 @@ h3 { font-size: clamp(1.55rem, 3vw, 2.45rem); }
   .premium-brand-gad img { block-size: 74px; }
   .premium-brand-spadoni img { inline-size: 180px; }
 }
+
+/* Dairy catering page (/he/catering/) */
+.catering-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 28px; }
+.catering h2 { margin-block: 0 8px; font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+.catering-section-note { margin: 0 0 24px; color: var(--ink-soft); }
+.catering-packages, .catering-section, .catering-terms, .catering-faq { padding-block: clamp(36px, 5vw, 56px); border-block-start: 1px solid var(--line); scroll-margin-top: 90px; }
+.catering-package-list, .catering-items { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.catering-package { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 24px; background: var(--white); border: 1px solid var(--line); border-radius: 22px; }
+.catering-package.featured { background: var(--charcoal); color: var(--white); border-color: var(--charcoal); box-shadow: 0 24px 50px rgba(36,32,27,.22); }
+.catering-package h3 { margin: 0; font: 700 1.6rem/1.15 var(--font-display); }
+.catering-guests { margin: 0; color: var(--tomato); font-weight: 700; }
+.catering-package.featured .catering-guests { color: #f1c782; }
+.catering-package ul { margin: 6px 0 0; padding-inline-start: 1.2em; display: grid; gap: 4px; font-size: .98rem; }
+.catering-package li::marker { color: var(--tomato); }
+.catering-package .catering-price { margin: auto 0 4px; padding-block-start: 12px; font: 700 2.2rem/1 var(--font-display); }
+.catering-package .button { inline-size: 100%; }
+.catering-package.featured .button { background: #f1c782; color: #291b13; }
+.catering-tag { display: inline-block; padding: 3px 12px; background: var(--olive); color: var(--white); border-radius: 999px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.catering-package .catering-tag { position: absolute; inset-block-start: -12px; inset-inline-start: 24px; background: var(--tomato); }
+.catering-item { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; }
+.catering-item-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.catering-item h3 { margin: 0; font: 700 1.3rem/1.25 var(--font-display); }
+.catering-item p { margin: 0; color: var(--ink-soft); font-size: .98rem; }
+.catering-item .catering-options { padding: 10px 12px; background: var(--cream); border-radius: 10px; color: var(--charcoal); font-size: .9rem; }
+.catering-item-foot { margin-block-start: auto; padding-block-start: 12px; display: flex; align-items: center; gap: 12px; border-block-start: 1px dashed var(--line); }
+.catering-size { color: var(--ink-soft); font-size: .88rem; }
+.catering-item .catering-price { margin-inline-start: auto; font: 700 1.35rem/1 var(--font-display); color: var(--tomato); }
+.catering-qty { display: inline-flex; align-items: center; border: 1.5px solid var(--charcoal); border-radius: 999px; overflow: hidden; }
+.catering-qty.active { border-color: var(--tomato); background: var(--tomato); color: var(--white); }
+.catering-qty button { inline-size: 38px; block-size: 38px; border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.catering-qty output { min-inline-size: 1.4em; text-align: center; font-weight: 700; }
+.catering-terms ol { margin: 16px 0 0; padding-inline-start: 1.3em; display: grid; gap: 8px; }
+.catering-terms li::marker { color: var(--tomato); font-weight: 700; }
+.catering-faq h2 { margin-block-end: 20px; }
+.catering-cart { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 95; padding: 12px max(12px, 3vw) calc(12px + env(safe-area-inset-bottom)); background: var(--charcoal); color: var(--white); box-shadow: 0 -10px 30px rgba(36,32,27,.25); }
+/* The accessibility button floats over the bottom-left corner; keep the cart clear of it. */
+.catering-cart-inner { max-width: 1100px; margin-inline: auto; padding-left: 72px; display: flex; align-items: center; gap: 16px; }
+.catering-cart-inner p { margin: 0; }
+.catering-cart-clear { margin-inline-end: auto; border: 0; background: none; color: rgba(255,253,248,.7); text-decoration: underline; cursor: pointer; }
+body.catering-cart-open .guide-page { padding-block-end: 140px; }
+body.catering-cart-open .mobile-action-bar { display: none; }
+@media (max-width: 720px) {
+  .catering-cart-inner { flex-wrap: wrap; gap: 8px 16px; }
+  .catering-cart-inner .button { inline-size: 100%; min-height: 48px; }
+}
