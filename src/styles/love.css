@@ -522,6 +522,8 @@
     z-index: 75;
     min-height: calc(68px + env(safe-area-inset-bottom));
     padding-block-end: env(safe-area-inset-bottom);
+    /* The left 72px stay free for the accessibility button. */
+    padding-left: 72px;
     display: grid;
     grid-template-columns: 1.35fr .8fr 1fr;
     background: #fffaf1;

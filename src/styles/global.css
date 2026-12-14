@@ -117,8 +117,7 @@ h3 { font-size: clamp(1.55rem, 3vw, 2.45rem); }
   .analytics-consent { inset-inline: 12px; inset-block-end: calc(76px + env(safe-area-inset-bottom)); grid-template-columns: 1fr; gap: 8px; padding: 12px 14px; }
   .analytics-consent-copy strong { display: none; }
   .analytics-consent-copy p { font-size: .74rem; line-height: 1.4; }
-  /* The accessibility button floats over the bottom-left corner; keep the choices clear of it. */
-  .analytics-consent-actions { display: grid; grid-template-columns: 1fr 1fr; padding-left: 62px; }
+  .analytics-consent-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .analytics-consent-actions .button { min-height: 40px; padding-inline: 12px; }
   /* On phones the privacy button joins the footer instead of floating over the content. */
   .analytics-settings { position: static; display: block; inline-size: 100%; padding: 0 16px 22px; border: 0; border-radius: 0; background: var(--charcoal); color: rgba(255,255,255,.7); box-shadow: none; text-align: start; text-decoration: underline; text-underline-offset: 4px; }
@@ -139,7 +138,8 @@ h3 { font-size: clamp(1.55rem, 3vw, 2.45rem); }
 
 @media (max-width: 720px) {
   .footer-grid { grid-template-columns: 1fr; }
-  .mobile-action-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--white); box-shadow: 0 -6px 25px rgba(36,32,27,.14); }
+  .mobile-action-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) 72px; background: var(--white); box-shadow: 0 -6px 25px rgba(36,32,27,.14); }
+  /* The left 72px stay free for the accessibility button (placed in AccessibilityTools.astro). */
   .mobile-action-bar a { min-height: 52px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--charcoal); border-radius: 999px; color: var(--charcoal); font-size: 1rem; font-weight: 700; text-decoration: none; }
   .mobile-action-bar .mobile-order { border-color: var(--tomato); background: var(--tomato); color: var(--white); }
 }

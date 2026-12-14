@@ -17,7 +17,8 @@ const statementData = {
     lang,
     position: 'bottom-left',
     bottomOffset: 18,
-    mobileBottomOffset: 76,
+    // On phones the trigger is placed by the brand styles below, inside the bottom bars.
+    mobileBottomOffset: 0,
     statementUrl,
     statementData,
   };
@@ -49,8 +50,22 @@ const statementData = {
         .anid-toggle input:focus-visible + .anid-toggle-slider {
           outline-color: #b69a58 !important;
         }
+        @media (max-width: 768px) {
+          .anid-trigger { width: 48px; height: 48px; }
+          .anid-trigger svg { width: 24px; height: 24px; }
+          .anid-trigger[aria-expanded="true"]::after { font-size: 18px; }
+        }
       `;
       host.shadowRoot.append(brandStyles);
+
+      // Phones: put the trigger in the bottom-left corner, inside the space every bottom bar
+      // leaves free for it (see .mobile-action-bar in global.css), instead of floating over the
+      // content. Set inline, like the widget's own position, so dragging it still works.
+      const trigger = host.shadowRoot.querySelector<HTMLElement>('.anid-trigger');
+      if (trigger && window.matchMedia('(max-width: 768px)').matches) {
+        trigger.style.left = '12px';
+        trigger.style.bottom = 'calc(11px + env(safe-area-inset-bottom))';
+      }
     });
   };
 

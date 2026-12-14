@@ -335,7 +335,8 @@ body:has(main.hp) { background: var(--hp-bg); color: var(--hp-ink); font-size: 1
   .hp-visit-card .hp-row .hp-btn { flex: 1 1 auto; }
   .hp-footer { padding-block-end: 100px; }
   .hp-footer-legal { flex-direction: column; }
-  .hp-mobile-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-template-columns: 1.7fr 1fr; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); box-shadow: 0 -6px 24px rgba(31,27,22,.12); backdrop-filter: blur(10px); }
+  .hp-mobile-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-template-columns: 1.7fr 1fr; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) 72px; background: rgba(255,255,255,.96); box-shadow: 0 -6px 24px rgba(31,27,22,.12); backdrop-filter: blur(10px); }
+  /* The left 72px stay free for the accessibility button (placed in AccessibilityTools.astro). */
   .hp-mobile-bar .hp-btn { min-height: 50px; padding-inline: 12px; }
 }
 
