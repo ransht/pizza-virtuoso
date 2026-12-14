@@ -1,27 +1,42 @@
 ---
 import business from '../content/business/config.json';
+import { hoursShort } from '../lib/hours';
 import { orderHref } from '../lib/order';
-import type { Messages } from '../lib/i18n';
-interface Props { t: Messages; }
-const { t } = Astro.props;
+import type { Language, Messages } from '../lib/i18n';
+interface Props { lang: Language; t: Messages; }
+const { lang, t } = Astro.props;
+const rating = business.googleRating;
+const mapsUrl = business.googleBusinessUrl || business.googleMapsUrl;
 ---
-<section class="hero" id="top" aria-labelledby="hero-title">
-  <picture class="hero-media">
+<section class="hp-hero" id="top" aria-labelledby="hero-title">
+  <picture class="hp-hero-media">
     <source media="(max-width: 720px)" srcset="/images/hero/hero-pizza-mobile.webp" width="706" height="941" />
     <img src="/images/hero/hero-pizza-1672.webp" srcset="/images/hero/hero-pizza-1100.webp 1100w, /images/hero/hero-pizza-1672.webp 1672w" sizes="100vw" width="1672" height="941" loading="eager" fetchpriority="high" decoding="async" alt={t.meta.ogAlt} />
   </picture>
-  <div class="hero-scrim" aria-hidden="true"></div>
-  <div class="hero-content page-shell">
-    {t.hero.news && <a class="hero-news" href="#contact" data-track="hero_news_click"><strong>{t.hero.newsLabel}</strong> {t.hero.news}</a>}
-    <p class="eyebrow">{t.hero.eyebrow}</p>
-    <p class="hero-brand">{t.hero.brand} <span>· {t.hero.brandLatin}</span></p>
+  <div class="hp-hero-copy">
+    <a class="hp-pill" href={mapsUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.reviews.ratingLabel.replace('{value}', String(rating.value))}, ${t.reviews.count.replace('{count}', String(rating.count))}`} data-track="reviews_click" data-track-location="hero">
+      <span class="hp-stars" aria-hidden="true">★★★★★</span>
+      <strong>{rating.value}</strong>
+      <span>· {t.reviews.count.replace('{count}', String(rating.count))}</span>
+    </a>
+    <p class="hp-hero-brand">{t.hero.brand} <span>· {t.hero.brandLatin}</span></p>
     <h1 id="hero-title">{t.hero.title}</h1>
-    <ul class="hero-points" aria-label={t.hero.pointsLabel}>
-      {t.hero.points.map((point) => <li>{point}</li>)}
-    </ul>
-    <div class="hero-buttons">
-      <a class="button button-order hero-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="hero">{t.hero.order}</a>
-      <a class="button button-ghost" href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="hero">{t.hero.call}<bdi>{business.telephoneDisplay}</bdi></a>
+    <p class="hp-hero-lead">{t.home.heroLead}</p>
+    <div class="hp-hero-actions">
+      <a class="hp-btn hp-btn-primary hp-btn-lg" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="hero">
+        {t.home.heroOrder}
+        <svg class="hp-arrow" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="hp-btn hp-btn-ghost hp-btn-lg" href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="hero">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="hp-sr">{t.hero.call}</span><bdi>{business.telephoneDisplay}</bdi>
+      </a>
     </div>
+    <ul class="hp-hero-facts">
+      <li><span class="hp-dot" aria-hidden="true"></span>{hoursShort(lang)}</li>
+      <li>{t.contact.addressValue}</li>
+      <li>{t.home.saturday}</li>
+      <li>{t.hero.eyebrow}</li>
+    </ul>
   </div>
 </section>

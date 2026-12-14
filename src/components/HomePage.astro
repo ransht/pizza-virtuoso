@@ -1,8 +1,11 @@
 ---
+import '../styles/home.css';
+import { Image } from 'astro:assets';
 import business from '../content/business/config.json';
 import menu from '../content/menu/menu.json';
 import dealsData from '../content/deals/deals.json';
 import galleryData from '../content/gallery/photos.json';
+import cateringPhoto from '../assets/catering/hero.webp';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
 import WazeIcon from './WazeIcon.astro';
@@ -12,7 +15,7 @@ import TikTokIcon from './TikTokIcon.astro';
 import FacebookIcon from './FacebookIcon.astro';
 import OrderLinkTracking from './OrderLinkTracking.astro';
 import { guidePages, guidePath } from '../content/guide/pizza-guide';
-import { hoursRows, openStatusData, specialHoursRows } from '../lib/hours';
+import { hoursRows, hoursShort, openStatusData, specialHoursRows } from '../lib/hours';
 import { orderHref } from '../lib/order';
 import type { Language, Messages } from '../lib/i18n';
 interface Props { lang: Language; t: Messages; }
@@ -30,101 +33,71 @@ const whatsappUrl = business.whatsapp ? `https://wa.me/${business.whatsapp.repla
 const mapsUrl = business.googleBusinessUrl || business.googleMapsUrl;
 const menuItems = t.menu.items as Record<string, { name: string; description: string; imageAlt?: string }>;
 const priceLabels = t.menu.priceLabels as Record<string, string>;
-// Variants come from scripts/generate-menu-images.mjs; cards are full width up to 720px and at most 220px above it.
-const menuImage = (image: string) => {
+const categoryName = (id: string) => t.menu.categories[id as keyof typeof t.menu.categories];
+const categoryNote = (id: string) => t.menu.categoryNotes[id as keyof typeof t.menu.categoryNotes];
+// Variants come from scripts/generate-menu-images.mjs.
+const menuImage = (image: string, sizes: string) => {
   const base = image.replace('/images/', '/images/menu/').replace('-menu.webp', '');
   return {
     src: `${base}-800.webp`,
     srcset: [480, 800, 1122].map((width) => `${base}-${width}.webp ${width}w`).join(', '),
-    sizes: '(max-width: 720px) calc(100vw - 32px), 220px',
+    sizes,
     width: 1122,
     height: 842,
   };
 };
+const pizzaCategory = menu.categories.find((category) => category.id === 'pizzas')!;
+const featuredPizzas = pizzaCategory.items.filter((item) => item.kind === 'pizza');
+const pizzaExtras = pizzaCategory.items.filter((item) => item.kind !== 'pizza');
+const otherCategories = menu.categories.filter((category) => category.id !== 'pizzas');
+
 const rating = business.googleRating;
 const ratingChecked = rating.checkedOn.slice(5, 7) + '/' + rating.checkedOn.slice(0, 4);
 const weekHours = hoursRows(lang);
 const specialHours = specialHoursRows(lang);
 const external = { target: '_blank', rel: 'noopener noreferrer' };
-const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'party', 'calories', 'styles'] as const).map((slug) => guidePages.find((page) => page.slug === slug)!);
+const featuredGuides = (['dough', 'rules', 'cheese', 'styles'] as const).map((slug) => guidePages.find((page) => page.slug === slug)!);
 ---
 <Header {lang} {t} hasDeals={deals.length > 0} />
-<main id="main">
-  <Hero {t} />
+<main id="main" class="hp">
+  <Hero {lang} {t} />
 
-  <section class="premium" id="premium" aria-labelledby="premium-title">
-    <div class="page-shell">
-      <header class="premium-heading">
-        <p class="section-kicker">{t.premium.kicker}</p>
-        <h2 id="premium-title">{t.premium.title}</h2>
-        <p class="premium-lead">{t.premium.lead}</p>
-      </header>
-      <div class="premium-pair">
-        <article class="premium-card" aria-labelledby="premium-dough-title">
-          <div class="premium-brand premium-brand-spadoni">
-            <img src="/images/spadoni-logo.webp" width="280" height="98" loading="lazy" decoding="async" alt={t.premium.spadoniLogoAlt} />
-            <small>Ravenna · Italia</small>
-          </div>
-          <p class="section-kicker">{t.premium.doughKicker}</p>
-          <h3 id="premium-dough-title">{t.premium.doughTitle}</h3>
-          <p>{t.premium.doughBody}</p>
-          <ul>{t.premium.doughPoints.map((point) => <li>{point}</li>)}</ul>
-          <p class="premium-stamp">{t.premium.doughSince}</p>
-        </article>
-        <span class="premium-plus" aria-hidden="true">+</span>
-        <article class="premium-card" aria-labelledby="premium-cheese-title">
-          <div class="premium-brand premium-brand-gad">
-            <img src="/images/gad-logo-264.webp" width="264" height="219" loading="lazy" decoding="async" alt={t.premium.logoAlt} />
-          </div>
-          <p class="section-kicker">{t.premium.cheeseKicker}</p>
-          <h3 id="premium-cheese-title">{t.premium.cheeseTitle}</h3>
-          <p>{t.premium.cheeseBody}</p>
-          <ul>{t.premium.cheesePoints.map((point) => <li>{point}</li>)}</ul>
-          <p class="premium-stamp">22%</p>
-        </article>
-      </div>
-      <div class="premium-what">
-        <h3>{t.premium.whatTitle}</h3>
-        <ol>
-          {t.premium.what.map((item) => <li><strong>{item.title}</strong><p>{item.body}</p></li>)}
-        </ol>
-      </div>
-      <div class="premium-cta">
-        <a class="button button-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="premium">{t.premium.order}</a>
-        <p>{t.premium.note}</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="why section" id="why" aria-labelledby="why-title">
-    <div class="page-shell">
-      <header class="why-heading">
-        <h2 id="why-title">{t.why.title}</h2>
-        <img src="/images/gad-logo-264.webp" width="264" height="219" loading="lazy" decoding="async" alt={t.why.supplierAlt} />
-      </header>
-      <ul class="why-list">
-        {t.why.items.map((item, index) => (
+  <section class="hp-why" id="why" aria-labelledby="why-title">
+    <div class="hp-shell">
+      <h2 id="why-title" class="hp-sr">{t.home.benefitsTitle}</h2>
+      <ul class="hp-benefits">
+        {t.home.benefits.map((benefit) => (
           <li>
-            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            <strong>{item.title}</strong>
-            {item.note && <small>{item.note}</small>}
+            <span class="hp-icon" aria-hidden="true">
+              {benefit.icon === 'wheat' && <svg viewBox="0 0 24 24"><path d="M12 21V9M12 13c-3 0-4-2-4-4 2 0 4 1 4 4zm0 0c3 0 4-2 4-4-2 0-4 1-4 4zm0-4c-3 0-4-2-4-4 2 0 4 1 4 4zm0 0c3 0 4-2 4-4-2 0-4 1-4 4zm0-4V3"/></svg>}
+              {benefit.icon === 'cheese' && <svg viewBox="0 0 24 24"><path d="M3 17l9-11 9 6v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-1zM3 17h18"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="15" r="1"/></svg>}
+              {benefit.icon === 'shield' && <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>}
+              {benefit.icon === 'tag' && <svg viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 011-1h8l9 9-9 9-9-9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>}
+            </span>
+            <h3>{benefit.title}</h3>
+            <p>{benefit.body}</p>
           </li>
         ))}
       </ul>
+      <div class="hp-suppliers">
+        <span>{t.home.suppliers}</span>
+        <img src="/images/spadoni-logo.webp" width="280" height="98" loading="lazy" decoding="async" alt={t.premium.spadoniLogoAlt} />
+        <img src="/images/gad-logo-264.webp" width="264" height="219" loading="lazy" decoding="async" alt={t.premium.logoAlt} />
+      </div>
     </div>
   </section>
 
   {deals.length > 0 && (
-    <section class="deals section" id="deals" aria-labelledby="deals-title">
-      <div class="page-shell">
-        <header class="deals-heading"><p class="section-kicker">{t.deals.kicker}</p><h2 id="deals-title">{t.deals.title}</h2></header>
-        <div class="deal-list">
+    <section class="hp-deals" id="deals" aria-labelledby="deals-title">
+      <div class="hp-shell">
+        <header class="hp-section-head"><p class="hp-kicker">{t.deals.kicker}</p><h2 id="deals-title">{t.deals.title}</h2></header>
+        <div class="hp-deal-list">
           {deals.map((deal) => (
-            <article class="deal">
+            <article class="hp-deal">
               <h3>{deal.name[lang]}</h3>
-              <p class="deal-includes"><span class="sr-only">{t.deals.includes}: </span>{deal.includes[lang]}</p>
-              <p class="deal-price"><strong><bdi>{deal.price}</bdi> {t.menu.currency}</strong>{deal.regularPrice && deal.regularPrice > deal.price && <span>{t.deals.save} <bdi>{deal.regularPrice - deal.price}</bdi> {t.menu.currency}</span>}</p>
-              <a class="button button-primary" href={orderHref(deal.orderPath)} data-order-link data-track="deal_click" data-track-location="deals" data-track-id={deal.id}>{t.deals.order}</a>
+              <p class="hp-deal-includes"><span class="hp-sr">{t.deals.includes}: </span>{deal.includes[lang]}</p>
+              <p class="hp-deal-price"><strong><bdi>{deal.price}</bdi> {t.menu.currency}</strong>{deal.regularPrice && deal.regularPrice > deal.price && <span>{t.deals.save} <bdi>{deal.regularPrice - deal.price}</bdi> {t.menu.currency}</span>}</p>
+              <a class="hp-btn hp-btn-primary" href={orderHref(deal.orderPath)} data-order-link data-track="deal_click" data-track-location="deals" data-track-id={deal.id}>{t.deals.order}</a>
             </article>
           ))}
         </div>
@@ -132,125 +105,186 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
     </section>
   )}
 
-  <section class="menu-section section" id="menu" aria-labelledby="menu-title">
-    <div class="page-shell">
-      <header class="menu-heading">
-        <div><p class="section-kicker">{t.menu.kicker}</p><h2 id="menu-title">{t.menu.title}</h2></div>
+  <section class="hp-menu" id="menu" aria-labelledby="menu-title">
+    <div class="hp-shell">
+      <header class="hp-section-head">
+        <p class="hp-kicker">{t.menu.kicker}</p>
+        <h2 id="menu-title">{t.menu.title}</h2>
         <p>{t.menu.intro}</p>
       </header>
-      <nav class="category-nav" aria-label={t.menu.kicker}>
-        {menu.categories.map((category, index) => <a class={index === 0 ? 'active' : ''} aria-current={index === 0 ? 'true' : undefined} href={`#category-${category.id}`}>{t.menu.categories[category.id as keyof typeof t.menu.categories]}</a>)}
+
+      <nav class="hp-tabs" aria-label={t.menu.kicker}>
+        {menu.categories.map((category, index) => <a class={index === 0 ? 'active' : ''} aria-current={index === 0 ? 'true' : undefined} href={`#category-${category.id}`}>{categoryName(category.id)}</a>)}
       </nav>
-      <div class="menu-catalog">
-        {menu.categories.map((category, categoryIndex) => (
-          <section class="menu-category" id={`category-${category.id}`} aria-labelledby={`category-title-${category.id}`}>
-            <header class="menu-category-heading">
-              <div><span>0{categoryIndex + 1}</span><h3 id={`category-title-${category.id}`}>{t.menu.categories[category.id as keyof typeof t.menu.categories]}</h3></div>
-              <p>{t.menu.categoryNotes[category.id as keyof typeof t.menu.categoryNotes]}</p>
+
+      <section class="hp-cat" id="category-pizzas" aria-labelledby="category-title-pizzas">
+        <h3 id="category-title-pizzas" class="hp-cat-title">{categoryName('pizzas')}</h3>
+        <div class="hp-pizzas">
+          {featuredPizzas.map((item) => (
+            <article class="hp-card">
+              <div class="hp-card-media">
+                <img {...menuImage(item.image!, '(max-width: 720px) calc(100vw - 32px), (max-width: 1100px) 45vw, 290px')} loading="lazy" decoding="async" alt={menuItems[item.id].imageAlt || menuItems[item.id].name} />
+              </div>
+              <div class="hp-card-body">
+                <h4>{menuItems[item.id].name}</h4>
+                {menuItems[item.id].description && <p>{menuItems[item.id].description}</p>}
+                <dl class="hp-sizes">
+                  {item.prices.map((price) => <div><dt>{priceLabels[price.label]}</dt><dd><bdi>{price.price}</bdi>&nbsp;{t.menu.currency}</dd></div>)}
+                </dl>
+              </div>
+            </article>
+          ))}
+        </div>
+        <ul class="hp-extras">
+          {pizzaExtras.map((item) => (
+            <li>
+              <div><h4>{menuItems[item.id].name}</h4>{menuItems[item.id].description && <p>{menuItems[item.id].description}</p>}</div>
+              <dl class="hp-inline-prices">
+                {item.prices.map((price) => <div><dt>{priceLabels[price.label]}</dt><dd><bdi>{price.price}</bdi>&nbsp;{t.menu.currency}</dd></div>)}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <p class="hp-note">{t.menu.sauceNote}</p>
+      </section>
+
+      <div class="hp-cats">
+        {otherCategories.map((category) => (
+          <section class="hp-cat hp-cat-compact" id={`category-${category.id}`} aria-labelledby={`category-title-${category.id}`}>
+            <header>
+              <h3 id={`category-title-${category.id}`} class="hp-cat-title">{categoryName(category.id)}</h3>
+              <p>{categoryNote(category.id)}</p>
             </header>
-            <div class={`menu-items menu-items-${category.id}`}>
+            <ul class="hp-list">
               {category.items.map((item) => (
-                <article class:list={['menu-item', `menu-item-${item.kind}`, 'image' in item && item.image && 'menu-item-has-image']}>
-                  {'image' in item && item.image && <div class="menu-item-media"><img {...menuImage(item.image)} loading="lazy" decoding="async" alt={menuItems[item.id].imageAlt || menuItems[item.id].name} /></div>}
-                  <div class="menu-item-copy">
+                <li>
+                  {'image' in item && item.image && <img {...menuImage(item.image, '56px')} loading="lazy" decoding="async" alt={menuItems[item.id].imageAlt || menuItems[item.id].name} />}
+                  <div class="hp-list-copy">
                     <h4>{menuItems[item.id].name}</h4>
                     {menuItems[item.id].description && <p>{menuItems[item.id].description}</p>}
-                    {item.kind === 'included' && <span class="included-label">{t.menu.included}</span>}
                   </div>
-                  {item.prices.length > 0 && (
-                    <dl class="price-list">
-                      {item.prices.map((price) => <div><dt>{priceLabels[price.label]}</dt><dd><bdi>{price.price}</bdi> {t.menu.currency}</dd></div>)}
-                    </dl>
-                  )}
-                </article>
+                  {item.kind === 'included'
+                    ? <em>{t.menu.included}</em>
+                    : (
+                      <dl class="hp-inline-prices">
+                        {item.prices.map((price) => <div><dt class:list={{ 'hp-sr': item.prices.length === 1 }}>{priceLabels[price.label]}</dt><dd><bdi>{price.price}</bdi>&nbsp;{t.menu.currency}</dd></div>)}
+                      </dl>
+                    )}
+                </li>
               ))}
-            </div>
-            {categoryIndex === 0 && <p class="menu-note">{t.menu.sauceNote}</p>}
+            </ul>
           </section>
         ))}
       </div>
-      <div class="menu-order-bar">
-        <a class="button button-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="menu">{t.hero.order}</a>
+
+      <div class="hp-order-band">
+        <div>
+          <h3>{t.home.orderBandTitle}</h3>
+          <p>{t.home.orderBandBody}</p>
+        </div>
+        <a class="hp-btn hp-btn-primary hp-btn-lg" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="menu">{t.mobile.order}</a>
       </div>
-      <a class="share-link" href={shareUrl} {...external}><span aria-hidden="true">↗</span>{t.menu.share}</a>
+      <a class="hp-link hp-share" href={shareUrl} {...external}><span aria-hidden="true">↗</span>{t.menu.share}</a>
     </div>
   </section>
 
-  {/* The calculator is Hebrew-only, so it is offered on the Hebrew page alone. */}
-  {lang === 'he' && (
-    <aside class="party" aria-labelledby="party-title">
-      <div class="page-shell party-inner">
-        <div>
-          <p class="section-kicker">{t.party.kicker}</p>
-          <h2 id="party-title">{t.party.title}</h2>
-          <p class="party-body">{t.party.body}</p>
-          <p class="story-guide-link"><a href={guidePath('party')}>איך מחשבים כמה משולשים לילד ולמבוגר<span aria-hidden="true">←</span></a></p>
-          <p class="story-guide-link"><a href="/he/catering/">חדש: קייטרינג חלבי, מגשי בורקס ממולא, מיני פיצות, פוקאצ׳ות ופסטות<span aria-hidden="true">←</span></a></p>
+  <section class="hp-proof" id="reviews" aria-labelledby="reviews-title">
+    <div class="hp-shell hp-proof-grid">
+      <div class="hp-rating-card">
+        <p class="hp-kicker">{t.reviews.kicker}</p>
+        <h2 id="reviews-title">{t.reviews.title}</h2>
+        <a class="hp-rating" href={mapsUrl} {...external} aria-label={t.reviews.ratingLabel.replace('{value}', String(rating.value))} data-track="reviews_click" data-track-location="reviews">
+          <strong>{rating.value}</strong>
+          <span>
+            <span class="hp-rating-stars" style={`--fill: ${rating.value * 20}%`} aria-hidden="true">★★★★★</span>
+            <span>{t.reviews.count.replace('{count}', String(rating.count))} · {t.reviews.checked.replace('{date}', ratingChecked)}</span>
+          </span>
+        </a>
+        <div class="hp-row">
+          <a class="hp-link" href={mapsUrl} {...external}>{t.reviews.readAll}<span aria-hidden="true">↗</span></a>
+          <a class="hp-link" href={business.googleReviewUrl} {...external} data-track="review_request_click" data-track-location="reviews">{t.reviews.askAction}<span aria-hidden="true">↗</span></a>
         </div>
-        <a class="button button-primary" href={business.calcUrl} data-track="calculator_click" data-track-location="party">{t.party.action}</a>
       </div>
-    </aside>
-  )}
-  {lang === 'en' && (
-    <aside class="party" aria-labelledby="catering-title">
-      <div class="page-shell party-inner">
-        <div>
-          <p class="section-kicker">Events & catering</p>
-          <h2 id="catering-title">Kosher dairy catering trays</h2>
-          <p class="party-body">Filled borekas, malawach, bruschetta, mini pizzas, focaccia and pasta trays, made fresh for brits, bar mitzvahs, birthdays and office events. Delivery across Rishon LeZion; order on WhatsApp.</p>
-        </div>
-        <a class="button button-primary" href="/he/catering/" hreflang="he">See the catering menu (Hebrew)</a>
-      </div>
-    </aside>
-  )}
-
-  <section class="story section" id="story" aria-labelledby="story-title">
-    <div class="page-shell story-grid">
-      <div class="story-copy">
-        <p class="section-kicker">{t.story.kicker}</p>
-        <h2 id="story-title">{t.story.title}</h2>
-        <p class="story-lead">{t.story.lead}</p>
-        {t.story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-        {lang === 'he' && <p class="story-guide-link"><a href={guidePath('dough')}>רוצים לנסות בבית? המתכון לבצק בהתפחה ארוכה<span aria-hidden="true">←</span></a></p>}
-      </div>
-      <figure class="story-figure">
-        <img src="/images/dough-story.webp" width="820" height="1025" loading="lazy" decoding="async" alt={t.story.imageAlt} />
-        <figcaption><strong>24</strong><span>hours<br />of patience</span></figcaption>
-      </figure>
-    </div>
-    <div class="page-shell">
-      <aside class="mozzarella-story" aria-labelledby="mozzarella-title">
-        <div class="mozzarella-explainer">
-          <p class="section-kicker">{t.mozzarella.kicker}</p>
-          <h3 id="mozzarella-title">{t.mozzarella.title}</h3>
-          {t.mozzarella.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-          {lang === 'he' && <p class="story-guide-link"><a href={guidePath('cheese')}>מוצרלה, צהובה או בולגרית? המדריך לגבינות לפיצה<span aria-hidden="true">←</span></a></p>}
-        </div>
-        <div class="mozzarella-origin">
-          <span aria-hidden="true">M</span>
-          <p class="section-kicker">{t.mozzarella.storyKicker}</p>
-          <h3>{t.mozzarella.storyTitle}</h3>
-          <p>{t.mozzarella.story}</p>
-          <a href={t.mozzarella.sourceUrl} {...external}>{t.mozzarella.sourceLabel}<span aria-hidden="true">↗</span></a>
+      <aside class="hp-venue-card" aria-labelledby="venue-title">
+        <p class="hp-kicker">{t.venue.kicker}</p>
+        <h2 id="venue-title">{t.venue.title}</h2>
+        <p>{t.venue.body}</p>
+        <div class="hp-row">
+          <a class="hp-btn hp-btn-light" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="venue">{t.venue.order}</a>
+          <a class="hp-btn hp-btn-ghost" href={mapsUrl} {...external}>{t.venue.navigate}</a>
         </div>
       </aside>
     </div>
   </section>
 
-  {lang === 'he' && (
-    <section class="home-guide section" id="guide" aria-labelledby="home-guide-title">
-      <div class="page-shell">
-        <header class="home-guide-heading">
-          <div>
-            <p class="section-kicker">מדריך הפיצה</p>
-            <h2 id="home-guide-title">מה שלמדנו מול התנור</h2>
-            <p>מתכונים, כללים וטיפים מהמטבח שלנו, למי שרוצה לנסות גם בבית.</p>
+  <section class="hp-story" id="story" aria-labelledby="story-title">
+    <div class="hp-shell hp-story-grid">
+      <figure class="hp-story-figure">
+        <img src="/images/dough-story.webp" width="820" height="1025" loading="lazy" decoding="async" alt={t.story.imageAlt} />
+        <figcaption><strong>24</strong><span>{t.home.doughBadge}</span></figcaption>
+      </figure>
+      <div class="hp-story-copy">
+        <p class="hp-kicker">{t.story.kicker}</p>
+        <h2 id="story-title">{t.story.title}</h2>
+        <p class="hp-story-lead">{t.story.lead}</p>
+        {t.story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        <details class="hp-more" data-open-on-hash="#mozzarella-title">
+          <summary id="mozzarella-title">{t.mozzarella.kicker} {t.mozzarella.title}</summary>
+          {t.mozzarella.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          <p><strong>{t.mozzarella.storyTitle}.</strong> {t.mozzarella.story} <a href={t.mozzarella.sourceUrl} {...external}>{t.mozzarella.sourceLabel}<span aria-hidden="true">↗</span></a></p>
+          {lang === 'he' && <p><a href={guidePath('cheese')}>מוצרלה, צהובה או בולגרית? המדריך לגבינות לפיצה<span aria-hidden="true">←</span></a></p>}
+        </details>
+        {lang === 'he' && <a class="hp-link hp-link-light" href={guidePath('dough')}>רוצים לנסות בבית? המתכון לבצק בהתפחה ארוכה<span aria-hidden="true">←</span></a>}
+      </div>
+    </div>
+  </section>
+
+  <section class="hp-events" id="events" aria-labelledby="events-title">
+    <div class="hp-shell">
+      <header class="hp-section-head">
+        <p class="hp-kicker">{t.home.eventsKicker}</p>
+        <h2 id="events-title">{t.home.eventsTitle}</h2>
+      </header>
+      <div class:list={['hp-events-grid', { 'hp-events-single': lang !== 'he' }]}>
+        <article class="hp-event hp-event-catering">
+          <Image src={cateringPhoto} widths={[640, 1100, 1600]} sizes="(max-width: 720px) 100vw, 400px" alt={t.home.cateringImageAlt} loading="lazy" />
+          <div class="hp-event-body">
+            <span class="hp-badge">{t.home.cateringBadge}</span>
+            <h3>{t.home.cateringTitle}</h3>
+            <p>{t.home.cateringBody}</p>
+            <a class="hp-btn hp-btn-primary" href="/he/catering/" hreflang={lang === 'he' ? undefined : 'he'}>{t.home.cateringAction}</a>
           </div>
-          <a class="home-guide-all" href={guidePath()}>לכל המדריכים<span aria-hidden="true">←</span></a>
+        </article>
+        {/* The calculator is Hebrew-only, so it is offered on the Hebrew page alone. */}
+        {lang === 'he' && (
+          <article class="hp-event hp-event-calc" aria-labelledby="party-title">
+            <span class="hp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 15h2M12 15h0M16 15v3"/></svg></span>
+            <h3 id="party-title">{t.party.title}</h3>
+            <p>{t.party.body}</p>
+            <p class="hp-tip">{t.home.partyTip}</p>
+            <div class="hp-row">
+              <a class="hp-btn hp-btn-outline" href={business.calcUrl} data-track="calculator_click" data-track-location="party">{t.party.action}</a>
+              <a class="hp-link" href={guidePath('party')}>{t.home.partyHow}<span aria-hidden="true">←</span></a>
+            </div>
+          </article>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {lang === 'he' && (
+    <section class="hp-guide" id="guide" aria-labelledby="home-guide-title">
+      <div class="hp-shell">
+        <header class="hp-guide-head">
+          <div>
+            <p class="hp-kicker">מדריך הפיצה</p>
+            <h2 id="home-guide-title">מה שלמדנו מול התנור</h2>
+          </div>
+          <a class="hp-link" href={guidePath()}>לכל המדריכים<span aria-hidden="true">←</span></a>
         </header>
-        <ul class="guide-cards">
+        <ul class="hp-guide-list">
           {featuredGuides.map((page) => (
-            <li><a class="guide-card" href={guidePath(page.slug)}><span class="guide-card-kicker">{page.kicker.split(' · ')[1]}</span><strong>{page.cardTitle}</strong><span>{page.cardText}</span></a></li>
+            <li><a href={guidePath(page.slug)}><small>{page.kicker.split(' · ')[1]}</small><strong>{page.cardTitle}</strong><span>{page.cardText}</span></a></li>
           ))}
         </ul>
       </div>
@@ -258,138 +292,132 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
   )}
 
   {photos.length > 0 && (
-    <section class="gallery section" aria-labelledby="gallery-title">
-      <div class="page-shell">
-        <header><p class="section-kicker">{t.gallery.kicker}</p><h2 id="gallery-title">{t.gallery.title}</h2></header>
-        <ul class="gallery-grid">
+    <section class="hp-gallery" aria-labelledby="gallery-title">
+      <div class="hp-shell">
+        <header class="hp-section-head"><p class="hp-kicker">{t.gallery.kicker}</p><h2 id="gallery-title">{t.gallery.title}</h2></header>
+        <ul class="hp-gallery-grid">
           {photos.map((photo) => <li><img src={photo.src} width={photo.width} height={photo.height} loading="lazy" decoding="async" alt={photo.alt[lang]} /></li>)}
         </ul>
       </div>
     </section>
   )}
 
-  <section class="reviews section" id="reviews" aria-labelledby="reviews-title">
-    <div class="page-shell reviews-grid">
-      <div class="reviews-score">
-        <p class="section-kicker">{t.reviews.kicker}</p>
-        <h2 id="reviews-title">{t.reviews.title}</h2>
-        <a class="rating" href={mapsUrl} {...external} aria-label={t.reviews.ratingLabel.replace('{value}', String(rating.value))} data-track="reviews_click" data-track-location="reviews">
-          <strong>{rating.value}</strong>
-          <span>
-            <span class="stars" style={`--fill: ${rating.value * 20}%`} aria-hidden="true">★★★★★</span>
-            <span class="rating-count">{t.reviews.count.replace('{count}', String(rating.count))}</span>
-          </span>
-        </a>
-        <p class="rating-meta">{t.reviews.checked.replace('{date}', ratingChecked)} · <a href={mapsUrl} {...external}>{t.reviews.readAll}</a></p>
-      </div>
-      <div class="review-ask">
-        <h3>{t.reviews.askTitle}</h3>
-        <a class="button button-primary" href={business.googleReviewUrl} {...external} data-track="review_request_click" data-track-location="reviews">{t.reviews.askAction}<span aria-hidden="true">↗</span></a>
+  <section class="hp-faq" id="faq" aria-labelledby="faq-title">
+    <div class="hp-shell hp-faq-grid">
+      <header>
+        <p class="hp-kicker">{t.faq.kicker}</p>
+        <h2 id="faq-title">{t.faq.title}</h2>
+        <p>{t.home.faqHelp} {whatsappUrl && <><a href={whatsappUrl} {...external} data-track="whatsapp_click" data-track-location="faq">{t.home.faqWhatsapp}</a> </>}{t.home.faqCall}<a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="faq"><bdi>{business.telephoneDisplay}</bdi></a>.</p>
+      </header>
+      <div class="hp-faq-list">
+        {t.faq.items.map(({ question, answer }) => (
+          <details>
+            <summary>{question}<span class="hp-faq-icon" aria-hidden="true"></span></summary>
+            <p>{answer}</p>
+          </details>
+        ))}
       </div>
     </div>
   </section>
 
-  <aside class="venue" aria-labelledby="venue-title">
-    <div class="page-shell venue-inner">
-      <div>
-        <p class="section-kicker">{t.venue.kicker}</p>
-        <h2 id="venue-title">{t.venue.title}</h2>
-        <p>{t.venue.body}</p>
-      </div>
-      <div class="venue-actions">
-        <a class="button button-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="venue">{t.venue.order}</a>
-        <a class="button button-ghost" href={mapsUrl} {...external}>{t.venue.navigate}</a>
-      </div>
-    </div>
-  </aside>
-
-  <section class="faq section" id="faq" aria-labelledby="faq-title">
-    <div class="page-shell faq-inner">
-      <header class="faq-heading"><p class="section-kicker">{t.faq.kicker}</p><h2 id="faq-title">{t.faq.title}</h2></header>
-      <div class="faq-list">
-        {t.faq.items.map(({ question, answer }) => <details><summary>{question}</summary><p>{answer}</p></details>)}
-      </div>
-    </div>
-  </section>
-
-  <section class="contact section" id="contact" aria-labelledby="contact-title">
-    <div class="page-shell">
-      <header class="contact-heading"><p class="section-kicker">{t.contact.kicker}</p><h2 id="contact-title">{t.contact.title}</h2></header>
-      <div class="info-grid">
-        <div class="info-card">
-          <h3>{t.hero.brand} <span>· {t.hero.brandLatin}</span></h3>
-          <p class="info-intro">{t.contact.intro}</p>
-          <dl class="info-list">
-            <div><dt>{t.contact.labels.address}</dt><dd><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a></address></dd></div>
-            <div><dt>{t.contact.labels.phone}</dt><dd><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="contact"><bdi>{business.telephoneDisplay}</bdi></a></dd></div>
+  <section class="hp-visit" id="contact" aria-labelledby="contact-title">
+    <div class="hp-shell">
+      <header class="hp-section-head">
+        <p class="hp-kicker">{t.contact.kicker}</p>
+        <h2 id="contact-title">{t.contact.title}</h2>
+        <p>{t.contact.intro}</p>
+      </header>
+      <div class="hp-visit-grid">
+        <div class="hp-visit-card">
+          <p class="hp-open" data-open-status={JSON.stringify(openStatusData())} data-open={t.contact.openNow} data-closed={t.contact.closedNow} data-opens={t.contact.opensAt} hidden></p>
+          <dl class="hp-info">
+            <div>
+              <dt>{t.contact.labels.address}</dt>
+              <dd><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a></address></dd>
+            </div>
+            <div>
+              <dt>{t.contact.labels.phone}</dt>
+              <dd><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="contact"><bdi>{business.telephoneDisplay}</bdi></a></dd>
+            </div>
             <div>
               <dt>{t.contact.labels.hours}</dt>
               <dd>
-                <ul class="hours-list">
+                <ul class="hp-hours">
                   {weekHours.map((row) => <li class:list={{ 'is-closed': row.closed }}><span>{row.days}{row.note && ` (${row.note})`}</span><bdi>{row.hours}</bdi></li>)}
                 </ul>
-                <p class="open-status" data-open-status={JSON.stringify(openStatusData())} data-open={t.contact.openNow} data-closed={t.contact.closedNow} data-opens={t.contact.opensAt} hidden></p>
               </dd>
             </div>
             {specialHours.length > 0 && (
               <div>
                 <dt>{t.contact.labels.specialHours}</dt>
-                <dd><ul class="hours-list">{specialHours.map((row) => <li class:list={{ 'is-closed': row.closed }}><span><bdi>{row.days}</bdi>{row.note && ` · ${row.note}`}</span><bdi>{row.hours}</bdi></li>)}</ul></dd>
+                <dd><ul class="hp-hours">{specialHours.map((row) => <li class:list={{ 'is-closed': row.closed }}><span><bdi>{row.days}</bdi>{row.note && ` · ${row.note}`}</span><bdi>{row.hours}</bdi></li>)}</ul></dd>
               </div>
             )}
           </dl>
-          <div class="info-actions">
-            <a class="button button-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="contact">{t.contact.order}</a>
-            <a class="button button-outline" href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="contact-button">{t.contact.call}</a>
-            {whatsappUrl && <a class="button button-outline" href={whatsappUrl} {...external} data-track="whatsapp_click" data-track-location="contact"><WhatsAppIcon />{t.contact.whatsappAction}</a>}
-          </div>
-          <div class="info-navigation">
-            <a class="navigation-button" href={business.wazeUrl} {...external} aria-label={t.contact.wazeAction} title={t.contact.wazeAction} data-track="navigate_click" data-track-location="waze"><WazeIcon /></a>
-            <a class="navigation-button" href={mapsUrl} {...external} aria-label={t.contact.mapsAction} title={t.contact.mapsAction} data-track="navigate_click" data-track-location="google-maps"><GoogleMapsIcon /></a>
+          <div class="hp-row">
+            <a class="hp-btn hp-btn-primary" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="contact">{t.contact.order}</a>
+            {whatsappUrl && <a class="hp-btn hp-btn-outline" href={whatsappUrl} {...external} data-track="whatsapp_click" data-track-location="contact" aria-label={t.contact.whatsappAction}><WhatsAppIcon />{t.home.whatsappShort}</a>}
+            <a class="hp-icon-btn" href={business.wazeUrl} {...external} aria-label={t.contact.wazeAction} title={t.contact.wazeAction} data-track="navigate_click" data-track-location="waze"><WazeIcon /></a>
+            <a class="hp-icon-btn" href={mapsUrl} {...external} aria-label={t.contact.mapsAction} title={t.contact.mapsAction} data-track="navigate_click" data-track-location="google-maps"><GoogleMapsIcon /></a>
           </div>
         </div>
-        <div class="kosher-panel">
+        <div class="hp-kosher-card">
+          <span class="hp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
           <h3>{t.kosher.title}</h3>
           {business.kosherSupervision && <p>{t.kosher.supervision}</p>}
           {business.ingredientsKosher && (
-            <div class="kosher-ingredients">
-              <p class="kosher-ingredients-title">{t.kosher.ingredientsTitle}</p>
+            <>
+              <p class="hp-kosher-sub">{t.kosher.ingredientsTitle}</p>
               <ul>{t.kosher.ingredients.map((item) => <li><span>{item.name}</span><strong>{item.certification}</strong></li>)}</ul>
-            </div>
+            </>
           )}
         </div>
-      </div>
-      <div class="social-cards">
-        {business.tiktokUrl && (
-          <a class="social-card social-card-tiktok" href={business.tiktokUrl} {...external} aria-label={`${t.contact.tiktokAction} — TikTok`}>
-            <span class="social-card-icon"><TikTokIcon /></span>
-            <span class="social-card-copy"><small>{t.contact.tiktokKicker}</small><strong>{t.contact.tiktokTitle}</strong><span>{t.contact.tiktokBody}</span></span>
-            <span class="social-card-action">{t.contact.tiktokAction}<span aria-hidden="true">↗</span></span>
-          </a>
-        )}
-        {business.facebookUrl && (
-          <a class="social-card social-card-facebook" href={business.facebookUrl} {...external} aria-label={`${t.contact.facebookAction} — Facebook`}>
-            <span class="social-card-icon"><FacebookIcon /></span>
-            <span class="social-card-copy"><small>{t.contact.facebookKicker}</small><strong>{t.contact.facebookTitle}</strong><span>{t.contact.facebookBody}</span></span>
-            <span class="social-card-action">{t.contact.facebookAction}<span aria-hidden="true">↗</span></span>
-          </a>
-        )}
+        <div class="hp-social">
+          {business.tiktokUrl && <a href={business.tiktokUrl} {...external} aria-label={`${t.contact.tiktokAction} — TikTok`}><span class="hp-social-icon"><TikTokIcon /></span><span><strong>{t.contact.tiktokTitle}</strong><small>{t.contact.tiktokBody}</small></span></a>}
+          {business.facebookUrl && <a href={business.facebookUrl} {...external} aria-label={`${t.contact.facebookAction} — Facebook`}><span class="hp-social-icon"><FacebookIcon /></span><span><strong>{t.contact.facebookTitle}</strong><small>{t.contact.facebookBody}</small></span></a>}
+        </div>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="page-shell footer-grid">
-    <div><p class="footer-brand">{t.hero.brand}</p><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a><br /><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="footer"><bdi>{business.telephoneDisplay}</bdi></a></address><p>{t.footer.tagline}</p></div>
-    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.nav.order}</a>{lang === 'en' && <><br /><a class="footer-accessibility" href="/he/catering/" hreflang="he">Kosher dairy catering (Hebrew)</a></>}{lang === 'he' && <><br /><a class="footer-accessibility" href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a><br /><a class="footer-accessibility" href="/he/catering/">קייטרינג חלבי ומגשי אירוח</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a></>}</p>
-    <p>© {new Date().getFullYear()} {t.hero.brand}. {t.footer.rights}<br /><a class="footer-accessibility" href={`/${lang}/accessibility/`}>{lang === 'he' ? 'הצהרת נגישות' : 'Accessibility statement'}</a></p>
+<footer class="hp-footer">
+  <div class="hp-shell hp-footer-grid">
+    <div>
+      <a class="hp-brand" href={`/${lang}/`}>
+        <span class="hp-brand-mark" aria-hidden="true">V</span>
+        <span class="hp-brand-name"><strong>{t.hero.brand}</strong><small>{t.hero.brandLatin}</small></span>
+      </a>
+      <p>{t.footer.tagline}</p>
+    </div>
+    <nav aria-labelledby="footer-site-title">
+      <h2 id="footer-site-title">{t.home.footerSite}</h2>
+      <a href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.home.footerOrder}</a>
+      {lang === 'he' && <a href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a>}
+      <a href="/he/catering/" hreflang={lang === 'he' ? undefined : 'he'}>{t.home.footerCatering}</a>
+      {lang === 'he' && <a href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a>}
+    </nav>
+    <div>
+      <h2>{t.home.footerContact}</h2>
+      <address>
+        <a href={mapsUrl} {...external}>{t.contact.addressValue}</a><br />
+        <a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="footer"><bdi>{business.telephoneDisplay}</bdi></a>
+      </address>
+      <p>{hoursShort(lang)}</p>
+    </div>
+  </div>
+  <div class="hp-shell hp-footer-legal">
+    <span>© {new Date().getFullYear()} {t.hero.brand}. {t.footer.rights}</span>
+    <a href={`/${lang}/accessibility/`}>{t.home.accessibility}</a>
   </div>
 </footer>
 
-<nav class="mobile-action-bar" aria-label={t.a11y.quickActions}>
-  <a class="mobile-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="sticky-bar">{t.mobile.order}</a>
-  <a class="mobile-call" href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="sticky-bar">{t.mobile.call}</a>
+<nav class="hp-mobile-bar" aria-label={t.a11y.quickActions}>
+  <a class="hp-btn hp-btn-primary" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="sticky-bar">{t.mobile.order}</a>
+  <a class="hp-btn hp-btn-outline" href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="sticky-bar">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    {t.mobile.call}
+  </a>
 </nav>
 
 <OrderLinkTracking />
@@ -427,11 +455,18 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
     });
   }
 
-  const categoryLinks = document.querySelectorAll<HTMLAnchorElement>('.category-nav a');
+  const categoryLinks = document.querySelectorAll<HTMLAnchorElement>('.hp-tabs a');
   categoryLinks.forEach((link) => link.addEventListener('click', () => {
     categoryLinks.forEach((item) => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
     link.classList.add('active'); link.setAttribute('aria-current', 'true');
   }));
+
+  // The pizza guide links to /he/#mozzarella-title; open the collapsed explainer for those visitors.
+  const openFromHash = () => document.querySelectorAll<HTMLDetailsElement>('details[data-open-on-hash]').forEach((details) => {
+    if (details.dataset.openOnHash === location.hash) details.open = true;
+  });
+  openFromHash();
+  addEventListener('hashchange', openFromHash);
 
   // --- Open now -------------------------------------------------------------------------
   // Computed in the restaurant's time zone from the same data as the hours table.

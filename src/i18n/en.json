@@ -173,5 +173,42 @@
     "reject": "No thanks",
     "settings": "Privacy settings"
   },
-  "shareText": "I found pizza in Rishon LeZion that's made properly — Pizza Virtuoso"
+  "shareText": "I found pizza in Rishon LeZion that's made properly — Pizza Virtuoso",
+  "home": {
+    "nav": { "story": "How we make it", "events": "Events", "faq": "FAQ", "visit": "Hours & location" },
+    "city": "Rishon LeZion",
+    "heroLead": "Spadoni dough from Italy, 100% Gad mozzarella and tomato sauce made in-house. Kosher dairy, at a fair price.",
+    "heroOrder": "Order delivery or pickup",
+    "saturday": "Open on Saturday nights too",
+    "benefitsTitle": "Why Pizza Virtuoso",
+    "benefits": [
+      { "icon": "wheat", "title": "Spadoni dough from Italy", "body": "Molino Spadoni flour and a 24-hour rise. An airy crust and a light bite." },
+      { "icon": "cheese", "title": "100% Gad mozzarella", "body": "22% fat mozzarella, generously. No cheese blends, no shortcuts." },
+      { "icon": "shield", "title": "Kosher dairy", "body": "Supervised by the {kosherSupervision}. The dough and Gad mozzarella are certified {ingredientsKosher}." },
+      { "icon": "tag", "title": "Fair prices", "body": "Premium ingredients without fine-dining prices." }
+    ],
+    "suppliers": "Our suppliers",
+    "orderBandTitle": "Hungry? Your pizza is on its way.",
+    "orderBandBody": "Delivery across Rishon LeZion, pickup or dine-in.",
+    "doughBadge": "hours of rising for every dough",
+    "eventsKicker": "Events & catering",
+    "eventsTitle": "Hosting an event? We've got the trays.",
+    "cateringBadge": "New",
+    "cateringTitle": "Kosher dairy catering trays",
+    "cateringBody": "Filled borekas, malawach, bruschetta, mini pizzas, focaccia and pasta trays, made fresh for brits, bar mitzvahs, birthdays and office events. Delivery across Rishon LeZion; order on WhatsApp.",
+    "cateringAction": "See the catering menu (Hebrew)",
+    "cateringImageAlt": "A dairy hosting table with Pizza Virtuoso trays",
+    "partyTip": "Rule of thumb: 2 slices per child and 3 per adult.",
+    "partyHow": "How to calculate",
+    "faqHelp": "Didn't find your answer?",
+    "faqWhatsapp": "Message us on WhatsApp",
+    "faqCall": "or call ",
+    "whatsappShort": "WhatsApp",
+    "footerSite": "On this site",
+    "footerContact": "Contact",
+    "footerOrder": "Order online",
+    "footerCatering": "Dairy catering (Hebrew)",
+    "footerGuide": "Pizza guide (Hebrew)",
+    "accessibility": "Accessibility statement"
+  }
 }

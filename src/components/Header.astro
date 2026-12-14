@@ -5,31 +5,33 @@ interface Props { lang: Language; t: Messages; hasDeals: boolean; }
 const { lang, t, hasDeals } = Astro.props;
 const otherLang = lang === 'he' ? 'en' : 'he';
 const links = ([
-  ['menu', '#menu'], ['premium', '#premium'], ['deals', '#deals'], ['why', '#why'], ['reviews', '#reviews'], ['contact', '#contact'],
-] as const).filter(([key]) => key !== 'deals' || hasDeals);
+  ['#menu', t.nav.menu, 'menu'],
+  ['#deals', t.nav.deals, 'deals'],
+  ['#story', t.home.nav.story, 'story'],
+  ['#events', t.home.nav.events, 'events'],
+  ['#faq', t.home.nav.faq, 'faq'],
+  ['#contact', t.home.nav.visit, 'contact'],
+] as const).filter(([, , key]) => key !== 'deals' || hasDeals);
 ---
 <a class="skip-link" href="#main">{t.a11y.skip}</a>
-<header class="site-header" data-header>
-  <a class="brand" href={`/${lang}/`}>
-    <span class="brand-mark" aria-hidden="true">V</span>
-    <span class="brand-name"><strong>{t.hero.brand}</strong><small>Pizza · Pizzeria</small></span>
+<header class="hp-header" data-header>
+  <a class="hp-brand" href={`/${lang}/`}>
+    <span class="hp-brand-mark" aria-hidden="true">V</span>
+    <span class="hp-brand-name"><strong>{t.hero.brand}</strong><small>{t.home.city}</small></span>
   </a>
-  <nav class="desktop-nav" aria-label={t.a11y.mainNav}>
-    {links.map(([key, href]) => <a href={href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="header">{t.nav[key]}</a>)}
-    {lang === 'he' ? <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></> : <a href="/he/catering/" hreflang="he">Dairy catering</a>}
+  <nav class="hp-nav" aria-label={t.a11y.mainNav}>
+    {links.map(([href, label, key]) => <a {href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="header">{label}</a>)}
   </nav>
-  <div class="header-actions">
-    <a class="language-link" href={`/${otherLang}/`} lang={otherLang} hreflang={otherLang} aria-label={`${t.a11y.language}: ${t.nav.langLabel}`}>{t.nav.langCode}</a>
-    <a class="button button-small button-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="header">{t.nav.order}</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label={t.a11y.openMenu} data-label-open={t.a11y.openMenu} data-label-close={t.a11y.closeMenu} data-menu-toggle>
-      <span></span><span></span>
-    </button>
-  </div>
-  <div class="mobile-menu" id="mobile-menu" hidden data-mobile-menu>
+  <a class="hp-lang" href={`/${otherLang}/`} lang={otherLang} hreflang={otherLang} aria-label={`${t.a11y.language}: ${t.nav.langLabel}`}>{t.nav.langCode}</a>
+  <a class="hp-btn hp-btn-primary hp-btn-sm hp-header-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="header">{t.nav.order}</a>
+  <button class="hp-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label={t.a11y.openMenu} data-label-open={t.a11y.openMenu} data-label-close={t.a11y.closeMenu} data-menu-toggle>
+    <span></span><span></span>
+  </button>
+  <div class="hp-mobile-menu" id="mobile-menu" hidden data-mobile-menu>
     <nav aria-label={t.a11y.mainNav}>
-      {links.map(([key, href]) => <a href={href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="mobile-menu">{t.nav[key]}</a>)}
-      {lang === 'he' ? <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></> : <a href="/he/catering/" hreflang="he">Dairy catering</a>}
+      {links.map(([href, label, key]) => <a {href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="mobile-menu">{label}</a>)}
+      {lang === 'he' ? <a href="/he/catering/">{t.home.footerCatering}</a> : <a href="/he/catering/" hreflang="he">{t.home.footerCatering}</a>}
+      <a href={`/${otherLang}/`} lang={otherLang} hreflang={otherLang}>{t.nav.langLabel}</a>
     </nav>
-    <a class="mobile-language" href={`/${otherLang}/`} lang={otherLang}>{t.nav.langLabel}</a>
   </div>
 </header>
