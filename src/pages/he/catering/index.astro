@@ -4,7 +4,7 @@ import GuideShell from '../../../components/GuideShell.astro';
 import business from '../../../content/business/config.json';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { cateringFaq, cateringMinimum, cateringOccasions, cateringPackages, cateringPath, cateringPerGuest, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
+import { cateringFaq, cateringFinePrint, cateringMinimum, cateringNotice, cateringOccasions, cateringPackages, cateringPath, cateringPerGuest, cateringQuality, cateringSections, cateringTerms } from '../../../content/catering/catering';
 import { guidePath } from '../../../content/guide/pizza-guide';
 import { dictionaries } from '../../../lib/i18n';
 
@@ -139,6 +139,7 @@ const faq = {
           <li><a href="#packages" data-nav="packages">חבילות</a></li>
           {cateringSections.map((section) => <li><a href={`#${section.id}`} data-nav={section.id}>{section.title}</a></li>)}
         </ul>
+        <p class="catering-notice">{cateringNotice}</p>
       </nav>
 
       <section class="catering-packages" id="packages" aria-labelledby="packages-title" data-spy>
@@ -255,6 +256,13 @@ const faq = {
           ))}
         </section>
       </div>
+
+      <section class="catering-fineprint" id="fine-print" aria-labelledby="fineprint-title">
+        <h2 id="fineprint-title">חשוב לדעת</h2>
+        <dl>
+          {cateringFinePrint.map((point) => <div><dt>{point.title}</dt><dd>{point.body}</dd></div>)}
+        </dl>
+      </section>
     </div>
 
     <div class="catering-cart" data-cart hidden>
