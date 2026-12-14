@@ -191,6 +191,18 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
       </div>
     </aside>
   )}
+  {lang === 'en' && (
+    <aside class="party" aria-labelledby="catering-title">
+      <div class="page-shell party-inner">
+        <div>
+          <p class="section-kicker">Events & catering</p>
+          <h2 id="catering-title">Kosher dairy catering trays</h2>
+          <p class="party-body">Filled borekas, malawach, bruschetta, mini pizzas, focaccia and pasta trays, made fresh for brits, bar mitzvahs, birthdays and office events. Delivery across Rishon LeZion; order on WhatsApp.</p>
+        </div>
+        <a class="button button-primary" href="/he/catering/" hreflang="he">See the catering menu (Hebrew)</a>
+      </div>
+    </aside>
+  )}
 
   <section class="story section" id="story" aria-labelledby="story-title">
     <div class="page-shell story-grid">
@@ -370,7 +382,7 @@ const featuredGuides = (['dough', 'quick-dough', 'rules', 'sauce', 'cheese', 'pa
 <footer class="site-footer">
   <div class="page-shell footer-grid">
     <div><p class="footer-brand">{t.hero.brand}</p><address><a href={mapsUrl} {...external}>{t.contact.addressValue}</a><br /><a href={`tel:${business.telephone}`} data-track="phone_click" data-track-location="footer"><bdi>{business.telephoneDisplay}</bdi></a></address><p>{t.footer.tagline}</p></div>
-    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.nav.order}</a>{lang === 'he' && <><br /><a class="footer-accessibility" href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a><br /><a class="footer-accessibility" href="/he/catering/">קייטרינג חלבי ומגשי אירוח</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a></>}</p>
+    <p><a class="footer-order" href={orderHref()} data-order-link data-track="order_now_click" data-track-location="footer">{t.nav.order}</a>{lang === 'en' && <><br /><a class="footer-accessibility" href="/he/catering/" hreflang="he">Kosher dairy catering (Hebrew)</a></>}{lang === 'he' && <><br /><a class="footer-accessibility" href={business.calcUrl} data-track="calculator_click" data-track-location="footer">{t.party.footer}</a><br /><a class="footer-accessibility" href="/he/catering/">קייטרינג חלבי ומגשי אירוח</a><br /><a class="footer-accessibility" href={guidePath()}>מדריך הפיצה: מתכון בצק, 10 כללי אפייה וסוגי פיצה</a></>}</p>
     <p>© {new Date().getFullYear()} {t.hero.brand}. {t.footer.rights}<br /><a class="footer-accessibility" href={`/${lang}/accessibility/`}>{lang === 'he' ? 'הצהרת נגישות' : 'Accessibility statement'}</a></p>
   </div>
 </footer>

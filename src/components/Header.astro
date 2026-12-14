@@ -16,7 +16,7 @@ const links = ([
   </a>
   <nav class="desktop-nav" aria-label={t.a11y.mainNav}>
     {links.map(([key, href]) => <a href={href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="header">{t.nav[key]}</a>)}
-    {lang === 'he' && <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></>}
+    {lang === 'he' ? <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></> : <a href="/he/catering/" hreflang="he">Dairy catering</a>}
   </nav>
   <div class="header-actions">
     <a class="language-link" href={`/${otherLang}/`} lang={otherLang} hreflang={otherLang} aria-label={`${t.a11y.language}: ${t.nav.langLabel}`}>{t.nav.langCode}</a>
@@ -28,7 +28,7 @@ const links = ([
   <div class="mobile-menu" id="mobile-menu" hidden data-mobile-menu>
     <nav aria-label={t.a11y.mainNav}>
       {links.map(([key, href]) => <a href={href} data-track={key === 'menu' ? 'menu_click' : undefined} data-track-location="mobile-menu">{t.nav[key]}</a>)}
-      {lang === 'he' && <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></>}
+      {lang === 'he' ? <><a href="/he/catering/">קייטרינג חלבי</a><a href="/he/pizza/">מדריך הפיצה</a></> : <a href="/he/catering/" hreflang="he">Dairy catering</a>}
     </nav>
     <a class="mobile-language" href={`/${otherLang}/`} lang={otherLang}>{t.nav.langLabel}</a>
   </div>
