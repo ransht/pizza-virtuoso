@@ -1,21 +1,15 @@
 import {
-  BufferGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Fog, Group,
-  HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, MirroredRepeatWrapping,
-  NeutralToneMapping, NoColorSpace, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  RepeatWrapping, Scene, Shape, SRGBColorSpace, TextureLoader, Vector2, WebGLRenderer,
+  Color, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
+  MirroredRepeatWrapping, NeutralToneMapping, NoColorSpace, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
+  PMREMGenerator, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer,
   type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import outlines from './mushroom-outlines.json';
-import { PIZZA_QUARTERS, type PizzaQuarter, type SelectedTopping, type SizeId, type ToppingId } from './order';
+import { PIZZA_QUARTERS, type PizzaId, type PizzaQuarter, type PizzaState, type SizeId, type ToppingId } from './order';
+import { LOOKS, ringGeometry } from './toppings';
 
 /** Radius of each size; 1 is a large pizza. Estimates until the real diameters are known. */
 const RADIUS: Record<SizeId, number> = { M: 0.84, L: 1, XL: 1.18 };
-/** Pieces on a whole pizza. Always a multiple of 4, so every quarter gets the same share. */
-const PIECES: Record<ToppingId, Record<SizeId, number>> = {
-  'green-olives': { M: 24, L: 32, XL: 44 },
-  mushrooms: { M: 12, L: 16, XL: 24 },
-};
 const BACKGROUND = '#1a1411';
 const CRUST_REPEAT = 2;
 /** World width covered by the cheese texture; keeps bubbles the same size on every pizza. */
@@ -41,34 +35,8 @@ const cheeseHeight = (x: number, z: number) =>
 const rim = (a: number) => 0.012 * Math.sin(a * 3 + 0.6) + 0.007 * Math.sin(a * 7 + 2.1) + 0.004 * Math.sin(a * 13 + 4);
 const puff = (a: number) => 1 + 0.16 * Math.sin(a * 5 + 1) + 0.12 * Math.sin(a * 9 + 3.3) + 0.08 * Math.sin(a * 17);
 
-/** Grid of rows around a circle, with the seam between last and first column smoothed. */
-function ringGeometry(rows: number, columns: number, point: (row: number, angle: number) => { p: number[]; uv: number[]; alpha: number }) {
-  const position: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c <= columns; c++) {
-    const v = point(r, (c / columns) * Math.PI * 2);
-    position.push(...v.p); uv.push(...v.uv); color.push(1, 1, 1, v.alpha);
-    if (r < rows - 1 && c < columns) {
-      const a = r * (columns + 1) + c, b = a + columns + 1;
-      index.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  geometry.setAttribute('color', new Float32BufferAttribute(color, 4));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  const normal = geometry.getAttribute('normal');
-  for (let r = 0; r < rows; r++) {
-    const a = r * (columns + 1), b = a + columns;
-    const x = normal.getX(a) + normal.getX(b), y = normal.getY(a) + normal.getY(b), z = normal.getZ(a) + normal.getZ(b);
-    const l = Math.hypot(x, y, z) || 1;
-    normal.setXYZ(a, x / l, y / l, z / l); normal.setXYZ(b, x / l, y / l, z / l);
-  }
-  return geometry;
-}
-
-function crustGeometry(columns: number) {
+/** `sauceRing`: the photographed rim ends in tomato sauce, which only suits a margherita. */
+function crustGeometry(columns: number, sauceRing: boolean) {
   // Texture rows follow the arc length and mirror near the widest point, so nothing stretches.
   // Cross-section from under the outer edge, over the top, down to the sauce: [distance from edge, height, texture row].
   const profile = [
@@ -82,7 +50,7 @@ function crustGeometry(columns: number) {
     const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
     const settle = Math.min(1, Math.max(0, (inset - 0.1) / 0.05));
     const y = row < 2 ? height : height * puff(angle) * (1 - settle) + (cheeseHeight(x, z) + 0.004) * settle;
-    return { p: [x, y, z], uv: [(angle / (Math.PI * 2)) * CRUST_REPEAT, 1 - v], alpha: 1 - Math.min(1, Math.max(0, (v - 0.72 - 0.07 * Math.sin(angle * 11) - 0.05 * Math.sin(angle * 23 + 1)) / 0.16)) };
+    return { p: [x, y, z], uv: [(angle / (Math.PI * 2)) * CRUST_REPEAT, 1 - v], alpha: 1 - Math.min(1, Math.max(0, (v - (sauceRing ? 0.72 : 0.5) - (sauceRing ? 0.07 : 0.03) * Math.sin(angle * 11) - 0.05 * Math.sin(angle * 23 + 1) * (sauceRing ? 1 : 0.4)) / (sauceRing ? 0.16 : 0.09))) };
   });
 }
 
@@ -92,37 +60,7 @@ const cheeseGeometry = (columns: number) => ringGeometry(26, columns, (row, angl
   return { p: [x, cheeseHeight(x, z), z], uv: [0.5 + x / 2, 0.5 - z / 2], alpha: 1 };
 });
 
-function oliveGeometry() {
-  // Slice of a pitted olive: rounded ring, dark skin outside, pale flesh on the cut face.
-  const section: [number, number, string][] = [
-    [0.018, 0.001, '#4d4413'], [0.018, 0.016, '#6f6526'], [0.021, 0.0195, '#a39a4c'], [0.034, 0.02, '#a8a355'], [0.045, 0.0195, '#938f3f'],
-    [0.0495, 0.017, '#666a22'], [0.052, 0.01, '#4f5519'], [0.049, 0.001, '#434813'],
-  ];
-  const geometry = new LatheGeometry(section.map(([x, y]) => new Vector2(x, y)).reverse(), 22);
-  const colors: number[] = [], color = new Color();
-  const rows = section.length;
-  for (let i = 0; i < geometry.getAttribute('position').count; i++) {
-    color.set(section[rows - 1 - (i % rows)][2]);
-    colors.push(color.r, color.g, color.b);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  return geometry;
-}
-
-function mushroomGeometry(outline: number[][]) {
-  const size = 0.27;
-  const shape = new Shape(outline.map(([x, y]) => new Vector2((x - 0.5) * size, (0.5 - y) * size)));
-  const geometry = new ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 1 });
-  const position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
-  for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / size + 0.5, position.getY(i) / size + 0.5);
-  geometry.rotateX(-Math.PI / 2);
-  // Slices droop a little as they bake.
-  for (let i = 0; i < position.count; i++) position.setY(i, position.getY(i) + 0.004 - 0.9 * position.getX(i) ** 2);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-interface Spot { x: number; z: number; turn: number; scale: number; variant: number; shade: number }
+interface Spot { x: number; z: number; turn: number; scale: number; variant: number; shade: number; leanX: number; leanZ: number }
 
 /**
  * Fixed spots for every topping and quarter, best-spread first, so a bigger pizza keeps the pieces
@@ -131,28 +69,29 @@ interface Spot { x: number; z: number; turn: number; scale: number; variant: num
 function layoutSpots() {
   const spots = {} as Record<ToppingId, Record<PizzaQuarter, Spot[]>>;
   const taken: { x: number; z: number; r: number }[] = [];
-  const reach: Record<ToppingId, number> = { mushrooms: 0.1, 'green-olives': 0.05 };
   // Screen directions with the camera in front: right is +x, away from the viewer is -z.
   const from: Record<PizzaQuarter, number> = { TOP_RIGHT: -Math.PI / 2, BOTTOM_RIGHT: 0, BOTTOM_LEFT: Math.PI / 2, TOP_LEFT: Math.PI };
-  for (const topping of ['mushrooms', 'green-olives'] as ToppingId[]) {
+  // LOOKS lists big pieces first; small ones find room between them.
+  for (const topping of Object.keys(LOOKS) as ToppingId[]) {
+    const { reach, lean, pieces } = LOOKS[topping];
     const own: { x: number; z: number }[] = [];
     const random = randomFrom(`virtuoso:${topping}`);
     spots[topping] = { TOP_RIGHT: [], BOTTOM_RIGHT: [], BOTTOM_LEFT: [], TOP_LEFT: [] };
-    for (let i = 0; i < PIECES[topping].XL / 4; i++) for (const quarter of PIZZA_QUARTERS) {
+    for (let i = 0; i < pieces.XL / 4; i++) for (const quarter of PIZZA_QUARTERS) {
       let best = { x: 0, z: 0 }, bestScore = -Infinity;
-      for (let k = 0; k < 90; k++) {
+      for (let k = 0; k < 45; k++) {
         const radius = 0.12 + 0.65 * Math.sqrt(random());
         // Keep whole pieces inside their quarter, or a half would spill over the line.
-        const margin = Math.min(0.7, Math.asin(Math.min(0.64, (reach[topping] * 0.9) / radius)));
+        const margin = Math.min(0.7, Math.asin(Math.min(0.64, (reach * 0.9) / radius)));
         const angle = from[quarter] + margin + random() * (Math.PI / 2 - margin * 2);
         const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
         const spread = Math.min(0.6, ...own.map((o) => Math.hypot(o.x - x, o.z - z)));
-        const clash = Math.max(0, ...taken.map((o) => o.r + reach[topping] - Math.hypot(o.x - x, o.z - z)));
+        const clash = Math.max(0, ...taken.map((o) => o.r + reach - Math.hypot(o.x - x, o.z - z)));
         const score = spread - clash * 3;
         if (score > bestScore) { bestScore = score; best = { x, z }; }
       }
-      own.push(best); taken.push({ ...best, r: reach[topping] });
-      spots[topping][quarter].push({ ...best, turn: random() * Math.PI * 2, scale: 0.88 + random() * 0.26, variant: random() < 0.5 ? 0 : 1, shade: 0.82 + random() * 0.18 });
+      own.push(best); taken.push({ ...best, r: reach });
+      spots[topping][quarter].push({ ...best, turn: random() * Math.PI * 2, scale: 0.88 + random() * 0.26, variant: Math.floor(random() * 6), shade: 0.84 + random() * 0.16, leanX: (random() - 0.5) * 2 * lean, leanZ: (random() - 0.5) * 2 * lean });
     }
   }
   return spots;
@@ -161,13 +100,13 @@ function layoutSpots() {
 interface Piece { key: string; topping: ToppingId; spot: Spot; age: number; leaving: number }
 
 export interface PizzaScene {
-  update(sizeId: SizeId, toppings: SelectedTopping[]): void;
+  update(pizza: PizzaState): void;
   /** Turns the pizza back so "right half" is on the viewer's right. */
   faceFront(): void;
   rotate(radians: number): void;
 }
 
-export async function createPizzaScene(canvas: HTMLCanvasElement, options: { textures: string; reducedMotion: boolean }): Promise<PizzaScene> {
+export async function createPizzaScene(canvas: HTMLCanvasElement, options: { textures: string; reducedMotion: boolean; pizza: PizzaId }): Promise<PizzaScene> {
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
@@ -183,10 +122,18 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return texture;
   };
-  const [cheeseMap, reliefMap, crustMap, tableMap, boardMap, ...mushroomMaps] = await Promise.all([
-    load('margherita-top'), load('margherita-relief', false), load('crust'), load('table'), load('board'), load('mushroom-1'), load('mushroom-2'),
-  ]);
-  for (const map of [cheeseMap, reliefMap, tableMap, boardMap]) map.wrapS = map.wrapT = MirroredRepeatWrapping;
+  const loadSauce = async (pizza: PizzaId) => {
+    const maps = await Promise.all([load(`${pizza}-top`), load(`${pizza}-relief`, false)]);
+    for (const map of maps) map.wrapS = map.wrapT = MirroredRepeatWrapping;
+    return { map: maps[0], relief: maps[1] };
+  };
+  const sauces = new Map<PizzaId, ReturnType<typeof loadSauce>>();
+  const sauceOf = (pizza: PizzaId) => {
+    if (!sauces.has(pizza)) sauces.set(pizza, loadSauce(pizza));
+    return sauces.get(pizza)!;
+  };
+  const [firstSauce, crustMap, tableMap, boardMap] = await Promise.all([sauceOf(options.pizza), load('crust'), load('table'), load('board')]);
+  for (const map of [tableMap, boardMap]) map.wrapS = map.wrapT = MirroredRepeatWrapping;
   crustMap.wrapS = RepeatWrapping;
   tableMap.repeat.set(5, 5);
 
@@ -225,18 +172,67 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   turntable.add(board);
 
   const columns = small ? 120 : 180;
-  const cheese = new Mesh(cheeseGeometry(columns), new MeshStandardMaterial({ map: cheeseMap, bumpMap: reliefMap, bumpScale: 2.2, roughness: 0.5 }));
-  const crust = new Mesh(crustGeometry(columns), new MeshStandardMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 1.6, roughness: 0.8, vertexColors: true, transparent: true }));
+  const cheeseMaterial = new MeshStandardMaterial({ map: firstSauce.map, bumpMap: firstSauce.relief, bumpScale: 2.2, roughness: 0.5 });
+  // A new sauce is ladled on: it spreads over the old one in a spiral from the centre.
+  const pour = { nextSauce: { value: firstSauce.map }, poured: { value: 0 } };
+  cheeseMaterial.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, pour);
+    shader.fragmentShader = `uniform sampler2D nextSauce;\nuniform float poured;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
+      if (poured > 0.0) {
+        vec2 fromCentre = vMapUv - 0.5;
+        float turn = atan(fromCentre.y, fromCentre.x);
+        float edge = length(fromCentre) * 2.0 + 0.05 * sin(turn * 5.0 + 1.0) + 0.03 * sin(turn * 11.0) + 0.2 * fract(turn / 6.2832 - poured * 1.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(nextSauce, vMapUv).rgb, 1.0 - smoothstep(poured - 0.05, poured, edge));
+      }`);
+  };
+  const cheese = new Mesh(cheeseGeometry(columns), cheeseMaterial);
+  const crusts = { red: crustGeometry(columns, true), plain: crustGeometry(columns, false) };
+  const crustFor = (pizza: PizzaId) => (pizza === 'margherita' ? crusts.red : crusts.plain);
+  const crust = new Mesh(crustFor(options.pizza), new MeshStandardMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 1.6, roughness: 0.8, vertexColors: true, transparent: true }));
   for (const mesh of [cheese, crust]) { mesh.castShadow = mesh.receiveShadow = true; turntable.add(mesh); }
 
-  const oliveMesh = new InstancedMesh(oliveGeometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), PIECES['green-olives'].XL);
-  const mushroomMeshes = mushroomMaps.map((map, i) =>
-    new InstancedMesh(mushroomGeometry(outlines[i]), new MeshStandardMaterial({ map, roughness: 0.6, color: '#f0dcc0' }), PIECES.mushrooms.XL));
-  const pieceMeshes = [oliveMesh, ...mushroomMeshes];
-  for (const mesh of pieceMeshes) {
-    mesh.count = 0; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-    mesh.setColorAt(0, new Color());
-    turntable.add(mesh);
+  let shownSauce = options.pizza, wantedSauce = options.pizza;
+  let pouring: Awaited<ReturnType<typeof loadSauce>> | null = null;
+  function finishPour() {
+    if (!pouring) return;
+    cheeseMaterial.map = pouring.map; cheeseMaterial.bumpMap = pouring.relief;
+    pouring = null; pour.poured.value = 0;
+    crust.geometry = crustFor(shownSauce);
+  }
+  async function setSauce(pizza: PizzaId) {
+    if (pizza === wantedSauce) return;
+    wantedSauce = pizza;
+    const sauce = await sauceOf(pizza).catch(() => null);
+    if (!sauce) { sauces.delete(pizza); return; }
+    if (wantedSauce !== pizza || shownSauce === pizza) return; // another one was picked while this loaded
+    finishPour();
+    shownSauce = pizza; pouring = sauce;
+    pour.nextSauce.value = sauce.map;
+    if (pizza !== 'margherita') crust.geometry = crusts.plain;
+    if (options.reducedMotion) finishPour(); else pour.poured.value = 0.01;
+    wake();
+  }
+
+  // Toppings are built once the pizza is on screen, so they never delay the first view.
+  const toppingMeshes = new Map<ToppingId, InstancedMesh[]>();
+  async function prepareToppings() {
+    await Promise.all((Object.keys(LOOKS) as ToppingId[]).map(async (topping) => {
+      const look = LOOKS[topping];
+      const maps = await Promise.all(look.textures.map((name) => load(name)));
+      const meshes = look.build(maps).map(({ geometry, material }) => {
+        const mesh = new InstancedMesh(geometry, material, look.pieces.XL);
+        mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
+        mesh.castShadow = topping !== 'extra-cheese'; mesh.receiveShadow = true;
+        // Melted cheese is see-through at the edges: draw it before the rim and under everything else.
+        mesh.renderOrder = topping === 'extra-cheese' ? -1 : 0;
+        mesh.setColorAt(0, new Color());
+        turntable.add(mesh);
+        return mesh;
+      });
+      toppingMeshes.set(topping, meshes);
+      placePieces();
+      wake();
+    }));
   }
 
   const spots = layoutSpots();
@@ -248,9 +244,11 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
 
   const dummy = new Object3D(), shade = new Color(), hidden = new Matrix4().makeScale(0, 0, 0);
   function placePieces() {
-    const counts = new Map(pieceMeshes.map((mesh) => [mesh, 0]));
+    const counts = new Map([...toppingMeshes.values()].flat().map((mesh) => [mesh, 0]));
     for (const { topping, spot, age, leaving } of pieces.values()) {
-      const mesh = topping === 'green-olives' ? oliveMesh : mushroomMeshes[spot.variant];
+      const meshes = toppingMeshes.get(topping);
+      if (!meshes) continue;
+      const mesh = meshes[spot.variant % meshes.length];
       const slot = counts.get(mesh)!;
       if (slot >= mesh.instanceMatrix.count) continue;
       counts.set(mesh, slot + 1);
@@ -258,19 +256,18 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
       const fall = Math.min(1, age / 0.34);
       const bounce = age > 0.34 ? Math.abs(Math.sin((age - 0.34) * 17)) * 0.07 * Math.exp(-(age - 0.34) * 9) : 0;
       const step = 0.03;
-      dummy.position.set(spot.x * radius, cheeseHeight(spot.x, spot.z) - 0.003 + (1 - fall * fall) * 1.1 + bounce + leaving * 0.5, spot.z * radius);
+      dummy.position.set(spot.x * radius, cheeseHeight(spot.x, spot.z) + LOOKS[topping].lift + (1 - fall * fall) * 1.1 + bounce + leaving * 0.5, spot.z * radius);
       dummy.rotation.set(
-        (cheeseHeight(spot.x, spot.z + step) - cheeseHeight(spot.x, spot.z - step)) / (2 * step) + (1 - fall) * 2.4, spot.turn + (1 - fall) * 2,
-        -(cheeseHeight(spot.x + step, spot.z) - cheeseHeight(spot.x - step, spot.z)) / (2 * step), 'XZY');
-      const grown = spot.scale * (1 - leaving);
-      // No two olive slices are perfectly round.
-      dummy.scale.set(grown, grown, topping === 'green-olives' ? grown * (0.74 + spot.shade * 0.24) : grown);
+        (cheeseHeight(spot.x, spot.z + step) - cheeseHeight(spot.x, spot.z - step)) / (2 * step) + (1 - fall) * 2.4 + spot.leanX, spot.turn + (1 - fall) * 2,
+        -(cheeseHeight(spot.x + step, spot.z) - cheeseHeight(spot.x - step, spot.z)) / (2 * step) + spot.leanZ, 'XZY');
+      dummy.scale.setScalar(spot.scale * (1 - leaving));
       dummy.updateMatrix();
       mesh.setMatrixAt(slot, dummy.matrix);
       mesh.setColorAt(slot, shade.setScalar(spot.shade));
     }
     for (const [mesh, count] of counts) {
       mesh.count = count;
+      mesh.visible = count > 0;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
@@ -279,7 +276,7 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   function applyRadius() {
     for (const mesh of [cheese, crust]) mesh.scale.set(radius, 1, radius);
     const span = (radius * 2) / CHEESE_SPAN;
-    for (const map of [cheeseMap, reliefMap]) { map.repeat.setScalar(span); map.offset.setScalar(0.5 - span / 2); }
+    for (const map of [cheeseMaterial.map!, cheeseMaterial.bumpMap!, pour.nextSauce.value]) { map.repeat.setScalar(span); map.offset.setScalar(0.5 - span / 2); }
   }
 
   function placeCamera() {
@@ -301,6 +298,12 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
     let moving = dragging;
     let piecesMoved = false;
 
+    if (pouring) {
+      pour.poured.value += dt * 1.35;
+      if (pour.poured.value >= 1.5) finishPour();
+      moving = true;
+    }
+
     if (Math.abs(targetRadius - radius) > 0.0005 || Math.abs(radiusSpeed) > 0.002) {
       radiusSpeed += ((targetRadius - radius) * 190 - radiusSpeed * 15) * dt;
       radius += radiusSpeed * dt;
@@ -311,7 +314,7 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
         piece.leaving += dt * 5;
         if (piece.leaving >= 1) pieces.delete(piece.key);
         moving = piecesMoved = true;
-      } else if (piece.age < 1) { piece.age += dt; moving = piecesMoved = true; }
+      } else if (piece.age < 1 && toppingMeshes.has(piece.topping)) { piece.age += dt; moving = piecesMoved = true; }
     }
     if (homing) {
       yaw += (0 - yaw) * (1 - Math.exp(-dt * 6));
@@ -383,20 +386,22 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   placeCamera();
   await renderer.compileAsync(scene, camera);
   wake();
+  prepareToppings().catch((error) => console.error('Some toppings could not be drawn', error));
 
   return {
-    update(sizeId, toppings) {
+    update({ pizzaId, sizeId, selectedToppings }) {
+      void setSauce(pizzaId);
       targetRadius = RADIUS[sizeId];
       if (options.reducedMotion) radius = targetRadius;
       const wanted = new Set<string>();
       let order = 0;
-      for (const { toppingId, quarters } of toppings) {
-        for (let i = 0; i < PIECES[toppingId][sizeId] / 4; i++) for (const quarter of quarters) {
+      for (const { toppingId, quarters } of selectedToppings) {
+        for (let i = 0; i < LOOKS[toppingId].pieces[sizeId] / 4; i++) for (const quarter of quarters) {
           const key = `${toppingId}:${quarter}:${i}`;
           wanted.add(key);
           const existing = pieces.get(key);
           if (existing && existing.leaving === 0) continue;
-          pieces.set(key, { key, topping: toppingId, spot: spots[toppingId][quarter][i], age: options.reducedMotion ? 1 : -0.022 * order++, leaving: 0 });
+          pieces.set(key, { key, topping: toppingId, spot: spots[toppingId][quarter][i], age: options.reducedMotion ? 1 : -0.4 * (order++ / Math.max(20, LOOKS[toppingId].pieces[sizeId])), leaving: 0 });
         }
       }
       for (const piece of pieces.values()) {

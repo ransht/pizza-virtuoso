@@ -105,6 +105,77 @@ function quilt(src, usable, size, block, overlap) {
   return result;
 }
 
+/**
+ * Fills the unknown pixels of a square photo with matching patches from its clean areas, working
+ * inwards from the edges of each hole. Only the inscribed circle is filled: a pizza is round.
+ */
+function repaint(rgb, known, size) {
+  const block = 60, grid = 20;
+  const blocked = new Int32Array((size + 1) * (size + 1));
+  for (let y = 0; y < size; y++) for (let x = 0, row = 0; x < size; x++) {
+    row += known[y * size + x] ? 0 : 1;
+    blocked[(y + 1) * (size + 1) + x + 1] = blocked[y * (size + 1) + x + 1] + row;
+  }
+  const patches = [];
+  for (let y = 0; y + block <= size; y += 2) for (let x = 0; x + block <= size; x += 2) {
+    if (blocked[(y + block) * (size + 1) + x + block] - blocked[y * (size + 1) + x + block] - blocked[(y + block) * (size + 1) + x] + blocked[y * (size + 1) + x] === 0) patches.push([x, y]);
+  }
+  if (!patches.length) throw new Error('No clean patches in the source photo.');
+  const source = rgb.slice(), used = new Map();
+  const wanted = (x, y) => Math.hypot(x - size / 2, y - size / 2) < size / 2 + 4;
+  const spots = [];
+  for (let y = 0; y + block <= size; y += grid) for (let x = 0; x + block <= size; x += grid) spots.push([x, y]);
+  spots.push(...spots.filter(([x]) => x === 0).map(([, y]) => [size - block, y]), ...spots.filter(([, y]) => y === 0).map(([x]) => [x, size - block]));
+  const tally = ([ox, oy]) => {
+    let have = 0, need = 0;
+    for (let y = oy; y < oy + block; y += 2) for (let x = ox; x < ox + block; x += 2) { 
+      if (known[y * size + x]) have++;
+      // Only the middle must get filled here; neighbouring spots cover the rest.
+      else if (Math.abs(x - ox - block / 2) <= 14 && Math.abs(y - oy - block / 2) <= 14 && wanted(x, y)) need++;
+    }
+    return need ? have : -1;
+  };
+  const score = spots.map(tally);
+  for (;;) {
+    let next = -1;
+    for (let i = 0; i < spots.length; i++) if (score[i] > 0 && (next < 0 || score[i] > score[next])) next = i;
+    if (next < 0) break;
+    const [ox, oy] = spots[next];
+    const sample = [];
+    for (let y = 0; y < block; y += 3) for (let x = 0; x < block; x += 3) if (known[(oy + y) * size + ox + x]) sample.push([x, y]);
+    let best = patches[0], bestCost = Infinity;
+    for (let k = 0; k < 1100; k++) {
+      const patch = patches[Math.floor(rand() * patches.length)];
+      let cost = (used.get(`${patch[0] >> 5},${patch[1] >> 5}`) ?? 0) * 700 * sample.length;
+      for (const [x, y] of sample) {
+        const a = ((oy + y) * size + ox + x) * 3, b = ((patch[1] + y) * size + patch[0] + x) * 3;
+        cost += (rgb[a] - source[b]) ** 2 + (rgb[a + 1] - source[b + 1]) ** 2 + (rgb[a + 2] - source[b + 2]) ** 2;
+        if (cost > bestCost) break;
+      }
+      if (cost < bestCost) { bestCost = cost; best = patch; }
+    }
+    const cell = `${best[0] >> 5},${best[1] >> 5}`;
+    used.set(cell, (used.get(cell) ?? 0) + 1);
+    // Blend over the last few known pixels so the join does not show.
+    // The brush has a wavy outline: straight edges are what the eye catches.
+    const phase = rand() * 6.28;
+    const brush = Array.from({ length: block * block }, (_, i) => {
+      const dx = (i % block) - block / 2 + 0.5, dy = Math.floor(i / block) - block / 2 + 0.5, turn = Math.atan2(dy, dx);
+      return Math.hypot(dx, dy) < 25 + 2.5 * Math.sin(turn * 3 + phase) + 2 * Math.sin(turn * 7 + phase * 2);
+    });
+    const depth = distanceFrom((i) => !known[(oy + Math.floor(i / block)) * size + ox + (i % block)], block, block);
+    for (let y = 0; y < block; y++) for (let x = 0; x < block; x++) {
+      if (!brush[y * block + x]) continue;
+      const i = (oy + y) * size + ox + x, b = ((best[1] + y) * size + best[0] + x) * 3;
+      const keep = known[i] ? Math.min(1, depth[y * block + x] / 13) : 0;
+      for (let c = 0; c < 3; c++) rgb[i * 3 + c] = rgb[i * 3 + c] * keep + source[b + c] * (1 - keep);
+    }
+    brush.forEach((painted, i) => { if (painted) known[(oy + Math.floor(i / block)) * size + ox + (i % block)] = 1; });
+    spots.forEach((spot, i) => { if (Math.abs(spot[0] - ox) < block && Math.abs(spot[1] - oy) < block) score[i] = tally(spot); });
+  }
+  return Uint8Array.from(rgb);
+}
+
 const heart = await load('heart-pizza.png');
 const { data: px, w, h } = heart;
 // The cutout has semi-transparent spots inside, so "outside" is what a fill from the corner reaches.
@@ -254,3 +325,133 @@ for (const n of [1, 2]) {
   await sharp(join(cutouts, `mushroom-${n}.webp`)).flatten({ background: '#d9c3a3' }).webp({ quality: 84 }).toFile(join(out, `mushroom-${n}.webp`));
 }
 writeFileSync(join(root, 'src/lib/pizza-3d/mushroom-outlines.json'), `${JSON.stringify(outlines)}\n`);
+
+// ---- Pesto, Alfredo and Rosa: clean areas of each menu photo, given by hand as polygons.
+// "holes" are toppings to leave out [x, y, radius x, radius y]; "cuts" are slice lines.
+const inPolygon = (points, x, y) => {
+  let hit = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [ax, ay] = points[i], [bx, by] = points[j];
+    if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+  }
+  return hit;
+};
+const sauces = {
+  pesto: {
+    zones: [
+      [[115, 400], [420, 368], [590, 360], [585, 390], [490, 520], [330, 690], [310, 640], [180, 620], [110, 560]],
+      [[110, 130], [230, 115], [420, 185], [560, 300], [530, 330], [420, 345], [150, 355], [110, 330]],
+      [[700, 360], [960, 300], [1060, 310], [1080, 710], [810, 780], [430, 730], [480, 620], [640, 420]],
+      [[570, 110], [880, 20], [1000, 150], [980, 250], [880, 280], [670, 285], [600, 200]],
+    ],
+    holes: [[450, 408, 42, 42], [380, 465, 68, 46], [245, 550, 40, 48], [177, 214, 48, 26], [325, 222, 42, 50], [255, 300, 58, 56], [480, 218, 50, 64], [512, 323, 42, 26], [348, 340, 28, 32], [548, 250, 26, 24]],
+    cuts: [[[650, 330], [700, 480]], [[700, 480], [780, 660]], [[780, 660], [805, 830]]],
+  },
+  alfredo: {
+    zones: [
+      [[150, 90], [300, 30], [375, 85], [570, 320], [585, 368], [130, 398], [75, 380], [95, 250]],
+      [[375, 10], [790, 10], [700, 215], [625, 320], [510, 180]],
+      [[840, 30], [940, 20], [1010, 160], [1040, 185], [700, 325], [745, 240]],
+      [[690, 385], [1000, 285], [1070, 262], [1080, 420], [1000, 508], [800, 418]],
+      [[110, 475], [565, 415], [300, 720], [250, 670], [130, 600]],
+      [[625, 440], [715, 690], [765, 790], [345, 790], [355, 750]],
+      [[685, 430], [780, 455], [1070, 590], [1010, 720], [900, 780], [805, 800], [735, 560]],
+    ],
+    holes: [[290, 65, 48, 52], [205, 175, 48, 30], [410, 170, 66, 72], [190, 300, 64, 50], [460, 25, 44, 38], [680, 45, 54, 62], [645, 245, 64, 64], [890, 98, 72, 36], [935, 235, 48, 32], [840, 385, 74, 62], [1040, 350, 66, 44], [320, 490, 66, 64], [258, 620, 66, 54], [590, 515, 88, 40], [700, 760, 64, 86], [510, 795, 70, 46], [965, 625, 72, 68], [880, 735, 70, 62]],
+    cuts: [],
+  },
+  rose: {
+    zones: [
+      [[695, 392], [840, 455], [1090, 580], [1000, 640], [985, 720], [805, 790], [715, 480]],
+      [[670, 338], [1000, 232], [1095, 212], [1100, 530], [960, 475], [800, 405]],
+      [[840, 30], [940, 30], [1005, 110], [1045, 175], [700, 300], [790, 150]],
+      [[345, 720], [490, 520], [625, 405], [680, 560], [735, 780], [345, 785], [315, 740]],
+      [[120, 445], [565, 370], [400, 565], [240, 710], [150, 600]],
+      [[140, 122], [540, 305], [560, 335], [115, 385], [130, 250]],
+      [[575, 30], [770, 60], [645, 300]],
+    ],
+    holes: [[240, 48], [283, 30], [360, 30], [433, 33], [208, 90], [328, 88], [440, 92], [355, 130], [527, 67], [524, 133], [415, 162], [562, 195], [196, 180], [267, 236], [435, 255], [395, 294], [231, 345], [523, 347], [69, 378], [238, 414], [118, 452], [425, 439], [201, 492], [353, 499], [262, 552], [195, 572], [605, 493], [646, 577], [434, 643], [508, 672], [249, 680], [563, 730], [638, 707], [725, 682], [562, 428], [620, 375], [610, 410], [470, 520], [372, 605]].map(([x, y]) => [x, y, 44, 42]).concat([[600, 35, 45, 48], [702, 60, 48, 50], [770, 108, 42, 48], [688, 210, 48, 50], [877, 83, 56, 44], [893, 198, 50, 54], [968, 185, 50, 46], [1047, 253, 60, 44], [875, 297, 62, 46], [770, 350, 48, 60], [902, 383, 58, 56], [1060, 415, 62, 52], [895, 490, 54, 44], [988, 488, 64, 56], [832, 602, 68, 68], [832, 770, 58, 34]]),
+    cuts: [],
+  },
+};
+for (const [name, { zones, holes, cuts }] of Object.entries(sauces)) {
+  const photo = await load(`menu/${name}-1122.webp`);
+  const red = distanceFrom((i) => photo.data[i * 4] > 130 && photo.data[i * 4] > photo.data[i * 4 + 1] * 2.3, photo.w, photo.h);
+  const clean = new Uint8Array(photo.w * photo.h);
+  for (let i = 0; i < clean.length; i++) {
+    const x = i % photo.w, y = Math.floor(i / photo.w);
+    clean[i] = zones.some((zone) => inPolygon(zone, x, y)) && (name === 'rose' || red[i] > 13)
+      && !holes.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1)
+      && !cuts.some(([[ax, ay], [bx, by]]) => {
+        const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 12;
+      }) ? 1 : 0;
+  }
+  // Straighten the photo (it was taken at an angle), then repaint what is not clean.
+  const size = 1024, flat = new Float32Array(size * size * 3), known = new Uint8Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const sx = 600 + ((x + 0.5) / size - 0.5) * 1000, sy = 400 + ((y + 0.5) / size - 0.5) * 796;
+    const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0, to = y * size + x;
+    known[to] = clean[Math.round(sy) * photo.w + Math.round(sx)];
+    for (let c = 0; c < 3; c++) {
+      const at = (xx, yy) => photo.data[(yy * photo.w + xx) * 4 + c];
+      flat[to * 3 + c] = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+    }
+  }
+  const texture = repaint(flat, known, size);
+  await save(texture, 1024, 1024, `${name}-top.webp`, 72);
+  const height = new Uint8Array(1024 * 1024);
+  for (let i = 0; i < height.length; i++) height[i] = Math.min(255, 40 + 0.5 * texture[i * 3 + 1] + 0.35 * texture[i * 3 + 2]);
+  await sharp(Buffer.from(height), { raw: { width: 1024, height: 1024, channels: 1 } }).blur(2.2).resize(512).webp({ quality: 76 }).toFile(join(out, `${name}-relief.webp`));
+}
+
+// ---- Melted mozzarella for "extra cheese": the pale parts of the heart photo only.
+const notCheese = distanceFrom((i) => px[i * 4 + 2] < 95 || edge[i] < 120 || onLeaf(i), w, h);
+await save(quilt(heart, (i) => notCheese[i] > 1, 256, 44, 14), 256, 256, 'mozzarella.webp', 80);
+
+// ---- Toppings cut out of the photos: an ellipse [x, y, radius x, radius y, degrees] straightened to a square.
+const photos = {
+  rose: await load('menu/rose-1122.webp'), margherita: await load('menu/margherita-1122.webp'), regular: await load('menu/regular-toppings-1122.webp'),
+};
+const cut = async (name, from, [cx, cy, rx, ry, degrees = 0], paint = (rgb) => rgb, size = 128) => {
+  const { data, w: pw } = photos[from];
+  const rgb = new Uint8Array(size * size * 3), t = (degrees * Math.PI) / 180;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1;
+    const reach = Math.hypot(u, v);
+    if (reach > 0.97) { u *= 0.97 / reach; v *= 0.97 / reach; } // carry the skin colour past the edge
+    const sx = cx + u * rx * Math.cos(t) - v * ry * Math.sin(t), sy = cy + u * rx * Math.sin(t) + v * ry * Math.cos(t);
+    const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+    const at = (xx, yy, c) => data[(yy * pw + xx) * 4 + c];
+    const colour = [0, 1, 2].map((c) => (at(x0, y0, c) * (1 - fx) + at(x0 + 1, y0, c) * fx) * (1 - fy) + (at(x0, y0 + 1, c) * (1 - fx) + at(x0 + 1, y0 + 1, c) * fx) * fy);
+    paint(colour).forEach((value, c) => { rgb[(y * size + x) * 3 + c] = Math.min(255, value); });
+  }
+  await save(rgb, size, size, `${name}.webp`, 86);
+};
+// Black olives are the same slices, recoloured: the photo of the black ones is too small and dark to use.
+const black = ([r, g, b]) => { const light = (r * 0.3 + g * 0.6 + b * 0.1) / 160; return [22 + 44 * light ** 2.2, 17 + 36 * light ** 2.2, 18 + 33 * light ** 2.2]; };
+const oliveSlices = [[605.5, 493, 36, 33.5], [646, 577, 36, 34], [262, 552, 36, 33]];
+for (const [i, slice] of oliveSlices.entries()) {
+  await cut(`green-olive-${i + 1}`, 'rose', slice);
+  await cut(`black-olive-${i + 1}`, 'rose', slice, black);
+}
+await cut('tomato-1', 'rose', [832, 602, 60, 43, 50]);
+await cut('tomato-2', 'margherita', [857, 596, 62, 45, 50]);
+await cut('egg-1', 'regular', [737, 600, 47, 47]);
+await cut('egg-2', 'regular', [809, 555, 47, 53]);
+await sharp(join(images, 'menu/special-toppings-1122.webp')).extract({ left: 525, top: 330, width: 170, height: 170 }).resize(192).webp({ quality: 84 }).toFile(join(out, 'tuna.webp'));
+
+// ---- Buttons: every topping in its bowl, or a cutout where the bowl shows it sliced differently from the pizza.
+const thumbs = join(out, 'thumbs');
+mkdirSync(thumbs, { recursive: true });
+const bowls = {
+  'green-olives': ['regular', 555, 172, 84], olives: ['regular', 345, 294, 84], corn: ['regular', 565, 407, 84], onion: ['regular', 326, 537, 84], egg: ['regular', 768, 560, 84],
+  'extra-cheese': ['special', 218, 412, 150], tuna: ['special', 608, 413, 112], bulgarian: ['special', 922, 413, 116],
+};
+for (const [name, [photo, x, y, r]] of Object.entries(bowls)) {
+  await sharp(join(images, `menu/${photo}-toppings-1122.webp`)).extract({ left: x - r, top: y - r, width: r * 2, height: r * 2 }).resize(128).webp({ quality: 80 }).toFile(join(thumbs, `${name}.webp`));
+}
+for (const [name, file] of [['mushrooms', 'mushrooms.webp'], ['pepper', 'pepper.webp']]) {
+  await sharp(join(cutouts, file)).resize(128, 128, { fit: 'cover' }).flatten({ background: '#efe6d6' }).webp({ quality: 80 }).toFile(join(thumbs, `${name}.webp`));
+}
+await sharp(join(images, 'menu/margherita-1122.webp')).extract({ left: 795, top: 534, width: 124, height: 124 }).resize(128).webp({ quality: 80 }).toFile(join(thumbs, 'tomato.webp'));
