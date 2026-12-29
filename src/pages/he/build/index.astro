@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { Image } from 'astro:assets';
+import menu from '../../../content/menu/menu.json';
+import { dictionaries } from '../../../lib/i18n';
+import type { PriceList, SizeId, ToppingId } from '../../../lib/pizza-3d/order';
+import olives from '../../../assets/builder/green-olives.webp';
+import mushrooms from '../../../assets/builder/mushrooms.webp';
+import '../../../styles/build.css';
+
+// Trial page: noindex, not in the sitemap and not linked from the site.
+const t = dictionaries.he;
+const pizzas = menu.categories.find((category) => category.id === 'pizzas')!.items;
+const pricesOf = (id: string) => Object.fromEntries(pizzas.find((item) => item.id === id)!.prices.map(({ label, price }) => [label, price])) as Record<SizeId, number>;
+const prices: PriceList = {
+  base: pricesOf('margherita'),
+  topping: { 'green-olives': pricesOf('regularTopping'), mushrooms: pricesOf('regularTopping') },
+};
+const sizes: SizeId[] = ['M', 'L', 'XL'];
+const toppings: { id: ToppingId; name: string; image: ImageMetadata }[] = [
+  { id: 'green-olives', name: 'זיתים ירוקים', image: olives },
+  { id: 'mushrooms', name: 'פטריות', image: mushrooms },
+];
+const areas = [{ id: 'whole', label: 'הכול', full: 'על כל הפיצה' }, { id: 'right', label: 'ימין', full: 'על חצי ימין' }, { id: 'left', label: 'שמאל', full: 'על חצי שמאל' }];
+const meta = {
+  title: 'בונים פיצה | פיצה וירטואוז',
+  description: 'בונים מרגריטה בתלת־ממד: בוחרים גודל ותוספות ורואים את המחיר.',
+  image: '/images/og-pizza.jpg',
+  imageAlt: t.meta.ogAlt,
+};
+---
+
+<BaseLayout lang="he" {t} {meta} canonicalPath="/he/build/" noindex languageAlternates={false}>
+  <main class="builder" data-builder data-prices={JSON.stringify(prices)}>
+    <section class="stage" aria-label="תצוגת הפיצה">
+      <img class="stage-poster" src="/images/builder/poster.webp" width="800" height="800" alt="פיצה מרגריטה" />
+      <canvas class="stage-canvas" tabindex="0" role="img" aria-label="פיצה בתלת־ממד. חיצים ימינה ושמאלה מסובבים אותה."></canvas>
+      <a class="stage-back" href="/he/">פיצה וירטואוז</a>
+      <p class="stage-hint" data-hint>גררו כדי לסובב</p>
+      <p class="stage-fallback" data-fallback hidden>התלת־ממד לא זמין במכשיר הזה. אפשר להמשיך לבחור כרגיל.</p>
+    </section>
+
+    <section class="panel" aria-label="הרכבת הפיצה">
+      <header class="panel-head">
+        <h1>בונים מרגריטה</h1>
+        <div class="panel-tools">
+          <button type="button" data-undo disabled>ביטול</button>
+          <button type="button" data-reset disabled>איפוס</button>
+        </div>
+      </header>
+
+      <div class="panel-body">
+        <fieldset class="sizes">
+          <legend>גודל <span class="size-note" data-size-note hidden>XL באיסוף עצמי בלבד</span></legend>
+          {sizes.map((size) => (
+            <label class="size">
+              <input type="radio" name="size" value={size} checked={size === 'L'} />
+              <span class="size-card"><i class={`size-disc size-${size}`} aria-hidden="true"></i><b>{size}</b><small>{prices.base[size]} ₪</small></span>
+            </label>
+          ))}
+        </fieldset>
+
+        <h2>תוספות</h2>
+        <ul class="toppings">
+          {toppings.map(({ id, name, image }) => (
+            <li class="topping" data-topping={id}>
+              <Image src={image} alt={name} width={96} class="topping-image" loading="eager" />
+              <div class="topping-text"><b>{name}</b><small data-topping-price></small></div>
+              <div class="areas" role="group" aria-label={name}>
+                {areas.map((area) => <button type="button" data-area={area.id} aria-pressed="false" aria-label={`${name} ${area.full}`}>{area.label}</button>)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <footer class="total">
+        <output class="total-price" data-total aria-live="polite"></output>
+        <span class="total-summary" data-summary></span>
+      </footer>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { coverageQuarters, initialPizza, pizzaReducer, pizzaTotal, toppingPrice, type Coverage, type PizzaAction, type PriceList, type SizeId, type ToppingId } from '../../../lib/pizza-3d/order';
+  import type { PizzaScene } from '../../../lib/pizza-3d/scene';
+
+  // Runs before the accessibility widget loads: on phones its button sits in the free end of the
+  // total bar instead of over the topping buttons.
+  const widget = (window as { OpenNagishConfig?: { mobileBottomOffset: number } }).OpenNagishConfig;
+  if (widget) widget.mobileBottomOffset = 8;
+
+  const root = document.querySelector<HTMLElement>('[data-builder]')!;
+  const find = <T extends HTMLElement>(selector: string, from: ParentNode = root) => from.querySelector<T>(selector)!;
+  const prices = JSON.parse(root.dataset.prices!) as PriceList;
+  let canvas = find<HTMLCanvasElement>('canvas');
+  const undo = find<HTMLButtonElement>('[data-undo]');
+  const reset = find<HTMLButtonElement>('[data-reset]');
+  const money = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(2)} ₪`;
+  const areaNames: Record<Coverage, string> = { whole: '', right: ' (חצי ימין)', left: ' (חצי שמאל)' };
+
+  // The browser may restore the chosen size after a reload, so read it instead of assuming L.
+  let state = initialPizza((find<HTMLInputElement>('input[name=size]:checked')?.value ?? 'L') as SizeId);
+  let scene: PizzaScene | null = null;
+
+  const coverageOf = (toppingId: ToppingId): Coverage | null => {
+    const quarters = state.selectedToppings.find((topping) => topping.toppingId === toppingId)?.quarters;
+    if (!quarters) return null;
+    return quarters.length === 4 ? 'whole' : quarters.includes('TOP_RIGHT') ? 'right' : 'left';
+  };
+
+  function render() {
+    const summary = [`מרגריטה ${state.sizeId}`];
+    for (const row of root.querySelectorAll<HTMLElement>('[data-topping]')) {
+      const id = row.dataset.topping as ToppingId;
+      const coverage = coverageOf(id);
+      row.classList.toggle('is-on', coverage !== null);
+      find('[data-topping-price]', row).textContent = `+${money(toppingPrice(prices, state.sizeId, id, coverage ? coverageQuarters[coverage].length : 4))}`;
+      for (const button of row.querySelectorAll<HTMLButtonElement>('[data-area]')) button.setAttribute('aria-pressed', String(button.dataset.area === coverage));
+      if (coverage) summary.push(find('b', row).textContent + areaNames[coverage]);
+    }
+    find('[data-summary]').textContent = summary.join(' + ');
+    find('[data-total]').textContent = money(pizzaTotal(prices, state));
+    find('[data-size-note]').hidden = state.sizeId !== 'XL';
+    undo.disabled = state.history.length === 0;
+    reset.disabled = state.selectedToppings.length === 0;
+    scene?.update(state.sizeId, state.selectedToppings);
+  }
+  const dispatch = (action: PizzaAction) => { state = pizzaReducer(state, action); render(); };
+
+  root.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.name === 'size') dispatch({ type: 'SET_SIZE', sizeId: input.value as SizeId });
+  });
+  root.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-area]');
+    if (!button) return;
+    const toppingId = button.closest<HTMLElement>('[data-topping]')!.dataset.topping as ToppingId;
+    const area = button.dataset.area as Coverage;
+    // Tapping the chosen area again takes the topping off.
+    const quarters = coverageOf(toppingId) === area ? [] : coverageQuarters[area];
+    if (area !== 'whole' && quarters.length) scene?.faceFront();
+    dispatch({ type: 'SET_TOPPING_QUARTERS', toppingId, quarters });
+  });
+  undo.addEventListener('click', () => dispatch({ type: 'UNDO' }));
+  reset.addEventListener('click', () => dispatch({ type: 'RESET_PIZZA' }));
+  find('.stage').addEventListener('pointerdown', () => { find('[data-hint]').hidden = true; });
+  find('.stage').addEventListener('keydown', (event) => {
+    if (event.target !== canvas) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    scene?.rotate(event.key === 'ArrowRight' ? 0.3 : -0.3);
+  });
+  render();
+
+  const showPhoto = () => { scene = null; root.classList.remove('is-live'); find('[data-fallback]').hidden = false; find('[data-hint]').hidden = true; };
+  let restarts = 0;
+  async function start() {
+    try {
+      const { createPizzaScene } = await import('../../../lib/pizza-3d/scene');
+      const target = canvas;
+      target.addEventListener('webglcontextlost', () => {
+        showPhoto();
+        // Phones drop the graphics context of background tabs. Start over on a fresh canvas;
+        // the order lives outside the scene, so nothing the customer chose is lost.
+        if (restarts++ > 2) return;
+        canvas = target.cloneNode() as HTMLCanvasElement;
+        target.replaceWith(canvas);
+        setTimeout(start, 400);
+      }, { once: true });
+      scene = await createPizzaScene(target, { textures: '/images/builder', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+      if (target !== canvas) { scene = null; return; }
+      scene.update(state.sizeId, state.selectedToppings);
+      root.classList.add('is-live');
+      find('[data-fallback]').hidden = true;
+    } catch (error) {
+      console.error('3D pizza unavailable', error);
+      showPhoto();
+    }
+  }
+  start();
+</script>
