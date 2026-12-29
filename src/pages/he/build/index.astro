@@ -111,20 +111,9 @@ const meta = {
       <footer class="total">
         <output class="total-price" data-total aria-live="polite"></output>
         <span class="total-summary" data-summary></span>
-        <button class="total-order" type="button" data-open="order">להזמנה</button>
+        <a class="total-order" href={orderHref()} data-order>להזמנה</a>
       </footer>
     </section>
-
-    <dialog class="sheet" data-dialog="order" aria-labelledby="order-title">
-      <h2 id="order-title">הפיצה שלכם</h2>
-      <ul data-order-lines></ul>
-      <p class="sheet-total" data-order-total></p>
-      <p>זה דף ניסיון, והפיצה עוד לא עוברת לעגלה לבד. באתר ההזמנות בוחרים אותה שוב, באותם מחירים.</p>
-      <div class="sheet-actions">
-        <a class="button button-primary" href={orderHref()}>לאתר ההזמנות</a>
-        <button class="button button-outline" type="button" data-close>חזרה לפיצה</button>
-      </div>
-    </dialog>
 
     <dialog class="sheet" data-dialog="feedback" aria-labelledby="feedback-title">
       <form method="dialog" data-feedback>
@@ -145,7 +134,7 @@ const meta = {
 </BaseLayout>
 
 <script>
-  import { coverageQuarters, initialPizza, pizzaReducer, pizzaTotal, toppingPrice, type Coverage, type PizzaAction, type PizzaId, type PriceList, type SizeId, type ToppingId } from '../../../lib/pizza-3d/order';
+  import { coverageQuarters, initialPizza, pizzaOrderLink, pizzaReducer, pizzaTotal, toppingPrice, type Coverage, type PizzaAction, type PizzaId, type PriceList, type SizeId, type ToppingId } from '../../../lib/pizza-3d/order';
   import type { PizzaScene } from '../../../lib/pizza-3d/scene';
 
   // Runs before the accessibility widget loads: on phones its button sits in the free end of the
@@ -169,6 +158,10 @@ const meta = {
   let state = initialPizza(checked('pizza').value as PizzaId, checked('size').value as SizeId);
   let active: ToppingId | null = null;
   let scene: PizzaScene | null = null;
+  const order = find<HTMLAnchorElement>('[data-order]');
+  const orderUrl = order.href;
+  const newDraft = () => crypto.randomUUID?.();
+  let draftId = newDraft();
 
   const coverageOf = (toppingId: ToppingId): Coverage | null => {
     const quarters = state.selectedToppings.find((topping) => topping.toppingId === toppingId)?.quarters;
@@ -203,6 +196,7 @@ const meta = {
     }
     find('[data-summary]').textContent = lines().join(' + ');
     find('[data-total]').textContent = money(pizzaTotal(prices, state));
+    order.href = pizzaOrderLink(orderUrl, state, draftId);
     find('[data-size-note]').hidden = state.sizeId !== 'XL';
     undo.disabled = state.history.length === 0;
     reset.disabled = state.selectedToppings.length === 0;
@@ -233,13 +227,11 @@ const meta = {
       dispatch({ type: 'SET_TOPPING_QUARTERS', toppingId: removed, quarters: [] });
       find(`[data-topping="${removed}"]`).focus({ preventScroll: true }); // the bar that held the focus is gone
     } else if (open) {
-      find('[data-order-lines]').replaceChildren(...lines().map((line) => Object.assign(document.createElement('li'), { textContent: line })));
-      find('[data-order-total]').textContent = money(pizzaTotal(prices, state));
       find<HTMLDialogElement>(`[data-dialog=${open}]`).showModal();
     } else if ('close' in button.dataset) button.closest('dialog')!.close();
   });
   undo.addEventListener('click', () => dispatch({ type: 'UNDO' }));
-  reset.addEventListener('click', () => dispatch({ type: 'RESET_PIZZA' }));
+  reset.addEventListener('click', () => { draftId = newDraft(); dispatch({ type: 'RESET_PIZZA' }); });
 
   find<HTMLFormElement>('[data-feedback]').addEventListener('submit', (event) => {
     const form = new FormData(event.target as HTMLFormElement);
