@@ -13,6 +13,7 @@ const items = menu.categories.find((category) => category.id === 'pizzas')!.item
 const pricesOf = (id: string) => Object.fromEntries(items.find((item) => item.id === id)!.prices.map(({ label, price }) => [label, price])) as Record<SizeId, number>;
 
 const sizes: SizeId[] = ['M', 'L', 'XL'];
+const sizeNames: Record<SizeId, string> = { M: 'אישי', L: 'משפחתי', XL: 'ענק' };
 const pizzas: { id: PizzaId; name: string; sauce: string }[] = [
   { id: 'margherita', name: 'מרגריטה', sauce: 'עגבניות' },
   { id: 'pesto', name: 'פסטו', sauce: 'פסטו' },
@@ -45,6 +46,27 @@ const prices: PriceList = {
 // Right to left, as the halves lie on screen.
 const areas = [{ id: 'right', label: 'חצי ימין' }, { id: 'whole', label: 'כל הפיצה' }, { id: 'left', label: 'חצי שמאל' }];
 const steps = [{ name: 'גודל', title: 'איזה גודל?' }, { name: 'רוטב', title: 'איזה רוטב?' }, { name: 'תוספות', title: 'בוחרים תוספות' }];
+/** One explanation per step, opened from the help button. */
+const help = [
+  { title: 'איזה גודל מתאים?', rows: [
+    ['M, אישי', 'פיצה קטנה, לאדם אחד.'],
+    ['L, משפחתי', 'פיצה גדולה שמתחלקים בה.'],
+    ['XL, ענק', 'הפיצה הכי גדולה שלנו. באיסוף עצמי בלבד, בלי משלוח.'],
+  ] },
+  { title: 'מה ההבדל בין הרטבים?', rows: [
+    ['מרגריטה', 'הפיצה הרגילה והקלאסית, עם רוטב עגבניות. זו שרוב הלקוחות בוחרים. לא בטוחים? זו הבחירה.'],
+    ['פסטו', 'רוטב פסטו ירוק בטעם בזיליקום, במקום רוטב עגבניות.'],
+    ['אלפרדו', 'רוטב שמנת לבן ועדין, בלי עגבניות.'],
+    ['רוזה', 'עגבניות ושמנת יחד. רוטב ורוד ועדין.'],
+  ] },
+  { title: 'איך שמים תוספות?', rows: [
+    ['להוסיף', 'לוחצים על התמונה של התוספת.'],
+    ['להוריד', 'לוחצים עליה שוב.'],
+    ['רק על חצי', 'לוחצים על החצי הרצוי בפיצה ואז בוחרים תוספות. תוספת לחצי עולה חצי מחיר.'],
+    ['לחזור לכל הפיצה', 'לוחצים שוב על הפיצה.'],
+    ['טעיתם?', '"ביטול" מחזיר צעד אחד אחורה.'],
+  ] },
+];
 const meta = {
   title: 'בונים פיצה | פיצה וירטואוז',
   description: 'בונים פיצה בתלת־ממד: בוחרים רוטב, גודל ותוספות ורואים את המחיר.',
@@ -90,7 +112,10 @@ const meta = {
             <li><button type="button" data-go={i + 1} disabled={i > 0}><small>{i + 1}. {name}</small><b data-step-value></b></button></li>
           ))}
         </ol>
-        <h2 class="step-title" data-step-title tabindex="-1">{steps[0].title}</h2>
+        <div class="step-head">
+          <h2 class="step-title" data-step-title tabindex="-1">{steps[0].title}</h2>
+          <button class="help-open" type="button" data-open="help">מה ההבדל?</button>
+        </div>
 
         <fieldset class="sizes">
           <legend>גודל</legend>
@@ -99,7 +124,7 @@ const meta = {
               <input type="radio" name="size" value={size} checked={size === 'L'} />
               <span class="choice-card size-card">
                 <i class={`size-disc size-${size}`} aria-hidden="true"></i>
-                <span><b>{size}</b> <span data-size-price={size}></span>{size === 'XL' && <small>איסוף עצמי</small>}</span>
+                <span><b>{size}</b> <em>{sizeNames[size]}</em> <span data-size-price={size}></span>{size === 'XL' && <small>איסוף עצמי</small>}</span>
               </span>
             </label>
           ))}
@@ -110,13 +135,14 @@ const meta = {
           {pizzas.map(({ id, name, sauce }) => (
             <label class="choice">
               <input type="radio" name="pizza" value={id} data-name={name} checked={id === 'margherita'} />
-              <span class="choice-card pizza-card"><img src={`/images/menu/${id}-480.webp`} width="480" height="360" alt="" /><b>{name}</b><small>{sauce}</small><span data-pizza-price={id}></span></span>
+              <span class="choice-card pizza-card"><img src={`/images/menu/${id}-480.webp`} width="480" height="360" alt="" />{id === 'margherita' && <em>הכי מוזמנת</em>}<b>{name}</b><small>{sauce}</small><span data-pizza-price={id}></span></span>
             </label>
           ))}
         </fieldset>
 
         <div class="step-toppings">
           <p class="area-status" aria-live="polite"><b data-area-name></b> <span data-area-price></span></p>
+          <button class="help-open help-round" type="button" data-open="help" aria-label="איך שמים תוספות?">?</button>
           {/* The pizza itself is the control; these serve keyboards, screen readers and devices without 3D. */}
           <div class="areas" role="group" aria-label="איפה לשים תוספות">
             {areas.map((area) => (
@@ -133,6 +159,16 @@ const meta = {
         <a class="total-order" href={orderHref()} data-order>להזמנה</a>
       </footer>
     </section>
+
+    <dialog class="sheet" data-dialog="help" aria-label="עזרה">
+      {help.map(({ title, rows }, i) => (
+        <section data-help={i + 1}>
+          <h2>{title}</h2>
+          <dl>{rows.map(([term, text]) => <div><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
+        </section>
+      ))}
+      <button class="button button-primary" type="button" data-close>הבנתי</button>
+    </dialog>
 
     <dialog class="sheet" data-dialog="feedback" aria-labelledby="feedback-title">
       <form method="dialog" data-feedback>
@@ -215,7 +251,7 @@ const meta = {
     const share = coverageQuarters[area].length;
     const priceOf = (id: ToppingId) => money(toppingPrice(prices, state.sizeId, id, share));
     for (const price of all('[data-price-of]')) price.textContent = `+${priceOf(price.dataset.priceOf as ToppingId)}`;
-    find('[data-area-name]').textContent = !scene ? areaNames[area] : area === 'whole' ? 'לחצי פיצה לוחצים עליה' : `רק ${areaNames[area]}. לחיצה לכל הפיצה`;
+    find('[data-area-name]').textContent = !scene ? areaNames[area] : area === 'whole' ? 'לחצי פיצה לוחצים עליה' : `רק ${areaNames[area]}, לחיצה מבטלת`;
     find('[data-area-price]').textContent = `תוספת ${priceOf('olives')}, מיוחדת ${priceOf('tuna')}`;
     for (const button of all('[data-area]')) button.setAttribute('aria-pressed', String(button.dataset.area === area));
     for (const price of all('[data-pizza-price]')) price.textContent = money(prices.base[price.dataset.pizzaPrice as PizzaId][state.sizeId]);
@@ -263,6 +299,8 @@ const meta = {
       find<HTMLDialogElement>(`[data-dialog=${open}]`).showModal();
     } else if ('close' in button.dataset) button.closest('dialog')!.close();
   });
+  // A tap beside the help closes it too.
+  find('[data-dialog=help]').addEventListener('click', (event) => { if (event.target === event.currentTarget) (event.currentTarget as HTMLDialogElement).close(); });
   function setArea(next: Coverage) {
     area = next;
     if (area !== 'whole') scene?.faceFront();
