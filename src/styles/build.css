@@ -20,8 +20,7 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
 .stage-bar button { padding-inline: 9px; border: 0; background: none; font-size: .92rem; font-weight: 700; cursor: pointer; }
 .stage-bar button:disabled { opacity: .55; cursor: default; }
 .stage-back { margin-inline-end: auto; font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; text-decoration: none; white-space: nowrap; }
-.stage-hint, .stage-fallback { position: absolute; z-index: 1; inset-inline: 0; margin: 0 auto; inline-size: fit-content; padding: 4px 14px; border-radius: 999px; background: rgba(20,14,10,.78); color: var(--cream); font-size: .88rem; text-align: center; pointer-events: none; }
-.stage-hint { inset-block-start: 45%; }
+.stage-fallback { position: absolute; z-index: 1; inset-inline: 0; margin: 0 auto; inline-size: fit-content; padding: 4px 14px; border-radius: 999px; background: rgba(20,14,10,.78); color: var(--cream); font-size: .88rem; text-align: center; pointer-events: none; }
 .stage-fallback { inset-block-start: 38%; max-inline-size: 200px; border-radius: 14px; }
 
 /* Each place comes from --x/--y (narrow) or --cx/--cy (circle), see index.astro. */
@@ -68,9 +67,18 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
   .topping-photo img { inline-size: clamp(48px, 9cqmin, 74px); block-size: clamp(48px, 9cqmin, 74px); }
   .ring { --chip-tall: clamp(94px, 9cqmin + 46px, 122px); }
   .topping-name { font-size: .95rem; }
+  .halves span:not(:empty) { max-inline-size: 130px; font-size: 1.05rem; }
   .topping-price { font-size: .82rem; }
   .topping-mark { left: calc(50% + 14px); inline-size: 24px; block-size: 24px; }
 }
+
+/* Labels on the two halves. The row runs left to right, as the pizza lies. */
+.halves { position: absolute; inset: 0; direction: ltr; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; opacity: 0; transition: opacity .2s; }
+.is-live .halves:is([data-mode=offer], [data-mode=chosen]) { opacity: 1; }
+.halves[data-mode=offer]::before { content: ''; position: absolute; inset-block: 12%; left: calc(50% - 1px); border-inline-start: 2px dashed var(--cream); filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.halves span:not(:empty) { direction: rtl; max-inline-size: 88px; padding: 4px 10px; border-radius: 12px; background: rgba(20,14,10,.82); color: var(--cream); font-size: .86rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.halves[data-mode=chosen] { align-items: start; }
+.halves[data-mode=chosen] span:not(:empty) { max-inline-size: none; white-space: nowrap; margin-block-start: 22%; background: #ffc02e; color: #1a1411; }
 
 /* Until the toppings' turn the pizza has the stage to itself. */
 .builder:not([data-step="3"]) { --stage-min: 230px; }
@@ -96,14 +104,15 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
 [data-step="3"] .step-head { display: contents; }
 [data-step="3"] .step-head .help-open { display: none; }
 .help-open { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--tomato); font-size: .95rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.step-toppings { position: relative; padding-inline-end: 34px; }
-.help-round { position: absolute; inset-block-start: -3px; inset-inline-end: 0; inline-size: 26px; min-height: 26px; padding: 0; border: 2px solid var(--tomato); border-radius: 50%; line-height: 1; text-decoration: none; }
+.step-toppings { position: relative; padding-inline-end: 128px; }
+.note-open { position: absolute; inset-block-start: -2px; inset-inline-end: 36px; min-height: 44px; font-size: .9rem; white-space: nowrap; }
+.help-round { position: absolute; inset-block-start: 7px; inset-inline-end: 0; inline-size: 26px; min-height: 26px; padding: 0; border: 2px solid var(--tomato); border-radius: 50%; line-height: 1; text-decoration: none; }
 .help-round::after { content: ''; position: absolute; inset: -11px; }
 .panel .step-title { margin: 0; font-family: var(--font-ui); font-size: 1.2rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
 .step-title:focus { outline: none; }
 [data-step="3"] .step-title { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .builder:not([data-step="1"]) .sizes, .builder:not([data-step="2"]) .pizzas, .builder:not([data-step="3"]) .step-toppings,
-.builder:not([data-step="3"]) :is(.stage-hint, [data-undo], [data-reset], [data-order]), [data-step="3"] [data-next] { display: none; }
+.builder:not([data-step="3"]) :is(.halves, [data-undo], [data-reset], [data-order]), [data-step="3"] [data-next] { display: none; }
 .dock fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
 .dock legend { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .choice { position: relative; cursor: pointer; }
@@ -127,7 +136,7 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
 .pizza-card b { font-size: .98rem; }
 .pizza-card small { flex: 1; font-size: .78rem; line-height: 1.15; color: var(--ink-soft); }
 
-.area-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; margin: 0; font-size: .88rem; line-height: 1.4; }
+.area-status { display: grid; min-block-size: 40px; margin: 0; font-size: .88rem; line-height: 1.4; }
 .areas { display: grid; grid-template-columns: repeat(3, 1fr); margin-block-start: 6px; }
 .is-live .areas:not(:focus-within) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .areas button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding-inline: 4px; border: 1.5px solid var(--olive); border-inline-start-width: 0; background: var(--white); color: var(--charcoal); font-size: .94rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -139,8 +148,11 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
 [data-area=left] .area-disc { background: linear-gradient(to right, currentColor 50%, transparent 50%); }
 
 .total { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 14px max(8px, env(safe-area-inset-bottom)); padding-inline-end: 84px; border-block-start: 1px solid var(--line); font-size: .88rem; line-height: 1.3; color: var(--ink-soft); }
-.total-price { font-size: 1.6rem; font-weight: 700; color: var(--charcoal); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.total-summary { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.total-details { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.total-line { display: flex; align-items: baseline; gap: 10px; }
+.total-line u { color: var(--tomato); font-size: .92rem; font-weight: 700; text-underline-offset: 3px; }
+.total-price { line-height: 1.2; font-size: 1.6rem; font-weight: 700; color: var(--charcoal); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.total-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 .total-order { display: inline-flex; align-items: center; text-decoration: none; flex: none; min-height: 48px; padding-inline: 20px; border: 0; cursor: pointer; border-radius: 999px; background: var(--tomato); color: var(--white); font-weight: 700; font-size: 1rem; }
 
 .sheet { inline-size: min(440px, calc(100% - 32px)); max-block-size: calc(100svh - 40px); padding: 24px; border: 0; border-radius: 22px; background: var(--white); color: var(--charcoal); font-size: 1rem; line-height: 1.5; }
@@ -152,6 +164,15 @@ body:has(.builder) .analytics-settings { inset: calc(68px + env(safe-area-inset-
 .sheet dt { font-weight: 700; }
 .sheet dd { margin: 0; }
 [data-step="1"] [data-help]:not([data-help="1"]), [data-step="2"] [data-help]:not([data-help="2"]), [data-step="3"] [data-help]:not([data-help="3"]) { display: none; }
+.bill { inline-size: 100%; margin-block-end: 14px; border-collapse: collapse; }
+.bill thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.bill :is(th, td) { padding-block: 8px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: baseline; }
+.bill th { font-weight: 600; }
+.bill small { margin-inline-start: 6px; color: var(--ink-soft); font-size: .9rem; font-weight: 400; }
+.bill td { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bill tfoot :is(th, td) { border: 0; font-size: 1.3rem; font-weight: 700; }
+.sheet .bill-pickup { font-weight: 600; }
+#summary-title:focus { outline: none; }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sheet-field { display: block; margin-block-end: 12px; font-weight: 600; }
 .sheet textarea { display: block; inline-size: 100%; margin-block-start: 6px; padding: 10px 12px; border: 1.5px solid #8b8276; border-radius: 12px; font: inherit; font-weight: 400; resize: vertical; }

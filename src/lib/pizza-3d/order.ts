@@ -71,9 +71,10 @@ export const pizzaTotal = (prices: PriceList, state: PizzaState) =>
 /**
  * Link that puts this pizza in the ordering system's cart (read there by pizza-link.ts).
  * Only the choices travel; the ordering system sets names and prices from its own menu.
+ * The customer's note goes after the #, which browsers never send to servers.
  * `draftId` lets it recognise the same pizza when the customer goes back and forth.
  */
-export function pizzaOrderLink(orderUrl: string, state: PizzaState, draftId?: string): string {
+export function pizzaOrderLink(orderUrl: string, state: PizzaState, draftId?: string, note = ''): string {
   const url = new URL(orderUrl);
   url.searchParams.set('pizza', state.pizzaId);
   url.searchParams.set('size', state.sizeId);
@@ -81,5 +82,6 @@ export function pizzaOrderLink(orderUrl: string, state: PizzaState, draftId?: st
     quarters.length === 4 ? toppingId : `${toppingId}.${quarters.includes('TOP_RIGHT') ? 'right' : 'left'}`);
   if (toppings.length) url.searchParams.set('toppings', toppings.join(','));
   if (draftId) url.searchParams.set('draft', draftId);
+  if (note) url.hash = new URLSearchParams({ note }).toString();
   return url.href;
 }

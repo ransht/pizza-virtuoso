@@ -62,8 +62,10 @@ const help = [
   { title: 'איך שמים תוספות?', rows: [
     ['להוסיף', 'לוחצים על התמונה של התוספת.'],
     ['להוריד', 'לוחצים עליה שוב.'],
-    ['רק על חצי', 'לוחצים על החצי הרצוי בפיצה ואז בוחרים תוספות. תוספת לחצי עולה חצי מחיר.'],
+    ['רק על חצי מגש', 'לוחצים על הצד הרצוי בפיצה. הוא מסומן בזהב, והתוספות שתבחרו יהיו רק עליו, בחצי מחיר.'],
+    ['תוספות שונות בכל חצי', 'בוחרים צד ותוספות, לוחצים על הפיצה לביטול הסימון, ואז לוחצים על הצד השני.'],
     ['לחזור לכל הפיצה', 'לוחצים שוב על הפיצה.'],
+    ['בקשה מיוחדת', 'לוחצים על "הוספת הערה" וכותבים למטבח.'],
     ['טעיתם?', '"ביטול" מחזיר צעד אחד אחורה.'],
   ] },
 ];
@@ -87,7 +89,10 @@ const meta = {
         <button class="stage-feedback" type="button" data-open="feedback">מה חשבתם?</button>
       </div>
       <div class="ring">
-        <div class="ring-core" data-frame></div>
+        <div class="ring-core" data-frame>
+          {/* Drawn on the pizza: where to tap for half, then which half is being filled. */}
+          <div class="halves" data-halves aria-hidden="true"><span data-half="left"></span><span data-half="right"></span></div>
+        </div>
         <ul aria-label="תוספות">
           {ring.map(({ id, special, place }, i) => (
             <li style={{ ...place, '--i': i }}>
@@ -100,7 +105,6 @@ const meta = {
           ))}
         </ul>
       </div>
-      <p class="stage-hint" data-hint>רוצים חצי? לחצו על החצי בפיצה</p>
       <p class="stage-fallback" data-fallback hidden>התלת־ממד לא זמין במכשיר הזה. אפשר להמשיך לבחור כרגיל.</p>
     </section>
 
@@ -142,6 +146,7 @@ const meta = {
 
         <div class="step-toppings">
           <p class="area-status" aria-live="polite"><b data-area-name></b> <span data-area-price></span></p>
+          <button class="help-open note-open" type="button" data-open="summary" data-note-open>הוספת הערה</button>
           <button class="help-open help-round" type="button" data-open="help" aria-label="איך שמים תוספות?">?</button>
           {/* The pizza itself is the control; these serve keyboards, screen readers and devices without 3D. */}
           <div class="areas" role="group" aria-label="איפה לשים תוספות">
@@ -153,12 +158,29 @@ const meta = {
       </div>
 
       <footer class="total">
-        <output class="total-price" data-total aria-live="polite"></output>
-        <span class="total-summary" data-summary></span>
+        <button class="total-details" type="button" data-open="summary" aria-haspopup="dialog">
+          <span class="total-line"><output class="total-price" data-total aria-live="polite"></output> <u>לפירוט</u></span>
+          <span class="total-summary" data-summary></span>
+        </button>
         <button class="total-order" type="button" data-next>המשך</button>
         <a class="total-order" href={orderHref()} data-order>להזמנה</a>
       </footer>
     </section>
+
+    <dialog class="sheet" data-dialog="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title" tabindex="-1">הפיצה שלכם</h2>
+      <table class="bill">
+        <thead><tr><th scope="col">פריט</th><th scope="col">מחיר</th></tr></thead>
+        <tbody data-bill></tbody>
+        <tfoot><tr><th scope="row">סה״כ</th><td data-bill-total></td></tr></tfoot>
+      </table>
+      <p class="bill-pickup" data-bill-pickup hidden>XL באיסוף עצמי בלבד, בלי משלוח.</p>
+      <label class="sheet-field">הערה למטבח <textarea name="note" rows="2" maxlength="200" placeholder="למשל: לחתוך ל־8, בלי הרבה גבינה"></textarea></label>
+      <div class="sheet-actions">
+        <a class="button button-primary" href={orderHref()} data-order>להזמנה</a>
+        <button class="button button-outline" type="button" data-close>חזרה לפיצה</button>
+      </div>
+    </dialog>
 
     <dialog class="sheet" data-dialog="help" aria-label="עזרה">
       {help.map(({ title, rows }, i) => (
@@ -218,8 +240,9 @@ const meta = {
   let step = 1, reached = 1;
   const stepTitles = (JSON.parse(root.dataset.steps!) as { title: string }[]).map(({ title }) => title);
   let scene: PizzaScene | null = null;
-  const order = find<HTMLAnchorElement>('[data-order]');
-  const orderUrl = order.href;
+  const orders = all<HTMLAnchorElement>('[data-order]');
+  const orderUrl = orders[0].href;
+  const noteField = find<HTMLTextAreaElement>('textarea[name=note]');
   const newDraft = () => crypto.randomUUID?.();
   let draftId = newDraft();
 
@@ -251,8 +274,15 @@ const meta = {
     const share = coverageQuarters[area].length;
     const priceOf = (id: ToppingId) => money(toppingPrice(prices, state.sizeId, id, share));
     for (const price of all('[data-price-of]')) price.textContent = `+${priceOf(price.dataset.priceOf as ToppingId)}`;
-    find('[data-area-name]').textContent = !scene ? areaNames[area] : area === 'whole' ? 'לחצי פיצה לוחצים עליה' : `רק ${areaNames[area]}, לחיצה מבטלת`;
+    find('[data-area-name]').textContent = !scene ? areaNames[area] : area === 'whole' ? 'רק על חצי? לחצו על הצד בפיצה' : `רק ${areaNames[area]}, לחיצה מבטלת`;
     find('[data-area-price]').textContent = `תוספת ${priceOf('olives')}, מיוחדת ${priceOf('tuna')}`;
+    // On the pizza: both halves are offered until the first topping, then only a chosen half keeps its label.
+    const offering = area === 'whole' && state.selectedToppings.length === 0;
+    find('[data-halves]').dataset.mode = area !== 'whole' ? 'chosen' : offering ? 'offer' : '';
+    for (const label of all('[data-half]')) {
+      const half = label.dataset.half as 'right' | 'left';
+      label.textContent = area === half ? `רק ${areaNames[half]}` : offering ? `לחצו ל${areaNames[half]}` : '';
+    }
     for (const button of all('[data-area]')) button.setAttribute('aria-pressed', String(button.dataset.area === area));
     for (const price of all('[data-pizza-price]')) price.textContent = money(prices.base[price.dataset.pizzaPrice as PizzaId][state.sizeId]);
     const count = state.selectedToppings.length;
@@ -265,7 +295,24 @@ const meta = {
     }
     find('[data-summary]').textContent = lines().join(' + ') + (state.sizeId === 'XL' ? ' (באיסוף עצמי בלבד)' : '');
     find('[data-total]').textContent = money(pizzaTotal(prices, state));
-    order.href = pizzaOrderLink(orderUrl, state, draftId);
+    const note = noteField.value.trim();
+    for (const link of orders) link.href = pizzaOrderLink(orderUrl, state, draftId, note);
+    find('[data-note-open]').textContent = note ? 'עריכת הערה' : 'הוספת הערה';
+    const bill = [
+      { name: `פיצה ${checked('pizza').dataset.name} ${state.sizeId}`, part: find('.size-card em', checked('size').parentElement!).textContent!, price: prices.base[state.pizzaId][state.sizeId] },
+      ...state.selectedToppings.map(({ toppingId, quarters }) => ({ name: nameOf(toppingId), part: areaNames[coverageOf(toppingId)!], price: toppingPrice(prices, state.sizeId, toppingId, quarters.length) })),
+    ];
+    find('[data-bill]').replaceChildren(...bill.map(({ name, part, price }) => {
+      const row = document.createElement('tr'), item = document.createElement('th'), where = document.createElement('small'), cost = document.createElement('td');
+      item.scope = 'row';
+      where.textContent = part;
+      item.append(name, ' ', where);
+      cost.textContent = money(price);
+      row.append(item, cost);
+      return row;
+    }));
+    find('[data-bill-total]').textContent = money(pizzaTotal(prices, state));
+    find('[data-bill-pickup]').hidden = state.sizeId !== 'XL';
     undo.disabled = state.history.length === 0;
     reset.disabled = state.selectedToppings.length === 0;
     scene?.update(state);
@@ -277,6 +324,7 @@ const meta = {
     if (input.name === 'size') dispatch({ type: 'SET_SIZE', sizeId: input.value as SizeId });
     if (input.name === 'pizza') dispatch({ type: 'SET_PIZZA', pizzaId: input.value as PizzaId });
   });
+  noteField.addEventListener('input', render);
   root.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest('button');
     if (!button) return;
@@ -285,7 +333,6 @@ const meta = {
       // One tap puts it on the chosen part, the next one takes it off that part.
       const id = topping as ToppingId;
       const part = coverageQuarters[area], rest = quartersOf(id).filter((quarter) => !part.includes(quarter));
-      find('[data-hint]').hidden = true;
       if (area !== 'whole') scene?.faceFront();
       const adding = !isOn(id);
       dispatch({ type: 'SET_TOPPING_QUARTERS', toppingId: id, quarters: adding ? [...rest, ...part] : rest });
@@ -297,10 +344,11 @@ const meta = {
       goTo(Number(button.dataset.go));
     } else if (open) {
       find<HTMLDialogElement>(`[data-dialog=${open}]`).showModal();
+      if (open === 'summary') ('noteOpen' in button.dataset ? noteField : find('#summary-title')).focus();
     } else if ('close' in button.dataset) button.closest('dialog')!.close();
   });
-  // A tap beside the help closes it too.
-  find('[data-dialog=help]').addEventListener('click', (event) => { if (event.target === event.currentTarget) (event.currentTarget as HTMLDialogElement).close(); });
+  // A tap beside the help or the summary closes it too.
+  for (const dialog of all<HTMLDialogElement>('[data-dialog=help], [data-dialog=summary]')) dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   function setArea(next: Coverage) {
     area = next;
     if (area !== 'whole') scene?.faceFront();
@@ -312,6 +360,7 @@ const meta = {
     reached = Math.max(reached, step);
     root.dataset.step = String(step);
     scene?.focusOn(step === 3 ? area : 'whole');
+    if (step === 3) scene?.faceFront(); // so the labels lie on the halves they name
     const title = find('[data-step-title]');
     title.textContent = stepTitles[step - 1];
     render();
@@ -330,7 +379,6 @@ const meta = {
    */
   function tapHalf(half: 'right' | 'left') {
     if (step !== 3) return;
-    find('[data-hint]').hidden = true;
     setArea(area === 'whole' ? half : 'whole');
   }
   undo.addEventListener('click', () => dispatch({ type: 'UNDO' }));
@@ -355,7 +403,7 @@ const meta = {
   });
   render();
 
-  const showPhoto = () => { scene = null; root.classList.remove('is-live'); find('[data-fallback]').hidden = false; find('[data-hint]').hidden = true; render(); };
+  const showPhoto = () => { scene = null; root.classList.remove('is-live'); find('[data-fallback]').hidden = false; render(); };
   let restarts = 0;
   async function start() {
     try {
