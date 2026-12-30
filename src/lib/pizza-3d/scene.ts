@@ -1,11 +1,11 @@
 import {
   Color, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
-  MirroredRepeatWrapping, NeutralToneMapping, NoColorSpace, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
-  PMREMGenerator, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, WebGLRenderer,
+  MirroredRepeatWrapping, NeutralToneMapping, NoColorSpace, Object3D, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry,
+  PMREMGenerator, Raycaster, RepeatWrapping, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer,
   type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PIZZA_QUARTERS, type PizzaId, type PizzaQuarter, type PizzaState, type SizeId, type ToppingId } from './order';
+import { PIZZA_QUARTERS, type Coverage, type PizzaId, type PizzaQuarter, type PizzaState, type SizeId, type ToppingId } from './order';
 import { LOOKS, ringGeometry } from './toppings';
 
 /** Radius of each size; 1 is a large pizza. Estimates until the real diameters are known. */
@@ -97,16 +97,22 @@ function layoutSpots() {
   return spots;
 }
 
-interface Piece { key: string; topping: ToppingId; spot: Spot; age: number; leaving: number }
+/** `bowl`: where the topping's button is, in turntable coordinates. Pieces fly from there and back to it. */
+interface Piece { key: string; topping: ToppingId; spot: Spot; age: number; leaving: number; bowl: Vector3 | null }
+
+/** Seconds from the button to the pizza, and until the last little bounce is over. */
+const FLIGHT = 0.55, SETTLED = 1.15;
 
 export interface PizzaScene {
   update(pizza: PizzaState): void;
+  /** Lights up the half being worked on; nothing is marked for the whole pizza. */
+  focusOn(area: Coverage): void;
   /** Turns the pizza back so "right half" is on the viewer's right. */
   faceFront(): void;
   rotate(radians: number): void;
 }
 
-export async function createPizzaScene(canvas: HTMLCanvasElement, options: { textures: string; reducedMotion: boolean; pizza: PizzaId }): Promise<PizzaScene> {
+export async function createPizzaScene(canvas: HTMLCanvasElement, options: { textures: string; /** The pizza is framed inside this element, clear of the buttons around it. */ frame: HTMLElement; /** A tap, not a drag, on one half of the pizza. */ onTapHalf(half: 'right' | 'left'): void; /** The button a topping comes from, or null while it is not on screen. */ bowlOf(topping: ToppingId): Element | null; reducedMotion: boolean; pizza: PizzaId }): Promise<PizzaScene> {
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
@@ -191,6 +197,36 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   const crust = new Mesh(crustFor(options.pizza), new MeshStandardMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 1.6, roughness: 0.8, vertexColors: true, transparent: true }));
   for (const mesh of [cheese, crust]) { mesh.castShadow = mesh.receiveShadow = true; turntable.add(mesh); }
 
+  // Marks the chosen half: a gold outline with a soft glow, lying flat and turning with the pizza.
+  // The other half stays as it is, so the eye goes to the part being worked on.
+  const mark = { strength: { value: 0 }, pulse: { value: 0 }, gold: { value: new Color('#ffb71c') } };
+  const halfMark = new Mesh(new PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), new ShaderMaterial({
+    uniforms: mark, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float strength; uniform float pulse; uniform vec3 gold; varying vec2 at;
+      void main() {
+        const float R = 1.0;
+        // Distance to the outline of the half on +x: negative inside, positive outside.
+        float edge = at.x > 0.0 ? max(length(at) - R, -at.x) : length(vec2(at.x, max(abs(at.y) - R, 0.0)));
+        float soft = fwidth(edge) + 0.001;
+        float line = 1.0 - smoothstep(0.014, 0.014 + soft, abs(edge));
+        float casing = 0.6 * (1.0 - smoothstep(0.022, 0.022 + soft * 2.0, abs(edge)));
+        float glow = edge > 0.0
+          ? 0.7 * smoothstep(0.0, 0.3, at.x) * exp(-edge * (13.0 - 6.0 * pulse))
+          : 0.10 + 0.12 * pulse + 0.35 * exp(edge * 16.0);
+        float dark = casing * (1.0 - line);
+        float alpha = max(line, max(dark, glow));
+        gl_FragColor = vec4(mix(gold, vec3(0.03, 0.015, 0.005), dark), alpha * strength);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  halfMark.position.y = 0.05;
+  halfMark.renderOrder = 10;
+  halfMark.visible = false;
+  turntable.add(halfMark);
+  let markTarget = 0;
+
   let shownSauce = options.pizza, wantedSauce = options.pizza;
   let pouring: Awaited<ReturnType<typeof loadSauce>> | null = null;
   function finishPour() {
@@ -223,8 +259,8 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
         const mesh = new InstancedMesh(geometry, material, look.pieces.XL);
         mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
         mesh.castShadow = topping !== 'extra-cheese'; mesh.receiveShadow = true;
-        // Melted cheese is see-through at the edges: draw it before the rim and under everything else.
-        mesh.renderOrder = topping === 'extra-cheese' ? -1 : 0;
+        // Melted cheese goes on right after the pizza itself, so the other toppings always lie on top of it.
+        mesh.renderOrder = topping === 'extra-cheese' ? 1 : 2;
         mesh.setColorAt(0, new Color());
         turntable.add(mesh);
         return mesh;
@@ -245,7 +281,7 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   const dummy = new Object3D(), shade = new Color(), hidden = new Matrix4().makeScale(0, 0, 0);
   function placePieces() {
     const counts = new Map([...toppingMeshes.values()].flat().map((mesh) => [mesh, 0]));
-    for (const { topping, spot, age, leaving } of pieces.values()) {
+    for (const { topping, spot, age, leaving, bowl } of pieces.values()) {
       const meshes = toppingMeshes.get(topping);
       if (!meshes) continue;
       const mesh = meshes[spot.variant % meshes.length];
@@ -253,14 +289,20 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
       if (slot >= mesh.instanceMatrix.count) continue;
       counts.set(mesh, slot + 1);
       if (age < 0) { mesh.setMatrixAt(slot, hidden); continue; }
-      const fall = Math.min(1, age / 0.34);
-      const bounce = age > 0.34 ? Math.abs(Math.sin((age - 0.34) * 17)) * 0.07 * Math.exp(-(age - 0.34) * 9) : 0;
+      const fall = Math.min(1, age / FLIGHT);
+      const bounce = age > FLIGHT ? Math.abs(Math.sin((age - FLIGHT) * 17)) * 0.07 * Math.exp(-(age - FLIGHT) * 9) : 0;
       const step = 0.03;
-      dummy.position.set(spot.x * radius, cheeseHeight(spot.x, spot.z) + LOOKS[topping].lift + (1 - fall * fall) * 1.1 + bounce + leaving * 0.5, spot.z * radius);
+      dummy.position.set(spot.x * radius, cheeseHeight(spot.x, spot.z) + LOOKS[topping].lift + bounce, spot.z * radius);
+      // How far from the pizza: 1 in the bowl, 0 lying in place.
+      const away = Math.max(1 - (fall + fall * fall * (3 - 2 * fall)) / 2, leaving * leaving);
+      if (bowl) {
+        dummy.position.lerp(bowl, away);
+        dummy.position.y += 2.2 * away * (1 - away);
+      } else dummy.position.y += away * 1.1;
       dummy.rotation.set(
-        (cheeseHeight(spot.x, spot.z + step) - cheeseHeight(spot.x, spot.z - step)) / (2 * step) + (1 - fall) * 2.4 + spot.leanX, spot.turn + (1 - fall) * 2,
+        (cheeseHeight(spot.x, spot.z + step) - cheeseHeight(spot.x, spot.z - step)) / (2 * step) + away * 4.5 + spot.leanX, spot.turn + away * 3,
         -(cheeseHeight(spot.x + step, spot.z) - cheeseHeight(spot.x - step, spot.z)) / (2 * step) + spot.leanZ, 'XZY');
-      dummy.scale.setScalar(spot.scale * (1 - leaving));
+      dummy.scale.setScalar(spot.scale * Math.min(1, (1 - away) * 3.5 + (leaving > 0 ? 0 : 0.25)));
       dummy.updateMatrix();
       mesh.setMatrixAt(slot, dummy.matrix);
       mesh.setColorAt(slot, shade.setScalar(spot.shade));
@@ -274,14 +316,17 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
   }
 
   function applyRadius() {
-    for (const mesh of [cheese, crust]) mesh.scale.set(radius, 1, radius);
+    for (const mesh of [cheese, crust, halfMark]) mesh.scale.set(radius, 1, radius);
     const span = (radius * 2) / CHEESE_SPAN;
     for (const map of [cheeseMaterial.map!, cheeseMaterial.bumpMap!, pour.nextSauce.value]) { map.repeat.setScalar(span); map.offset.setScalar(0.5 - span / 2); }
   }
 
+  /** Room for the pizza and its centre, in pixels from the canvas corner. Glides to `room` when the layout changes. */
+  const framed = { width: 1, height: 1, x: 0, y: 0 }, room = { ...framed };
   function placeCamera() {
     const half = Math.tan((camera.fov * Math.PI) / 360);
-    const distance = Math.max(1.3 / (half * camera.aspect), 1.16 / half);
+    const distance = (canvas.clientHeight / half) * Math.max(1.15 / framed.width, 1.08 / framed.height);
+    camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, canvas.clientWidth / 2 - framed.x, canvas.clientHeight / 2 - framed.y, canvas.clientWidth, canvas.clientHeight);
     camera.position.set(0, Math.cos(tilt) * distance, Math.sin(tilt) * distance);
     camera.lookAt(0, 0, 0.02);
     const fog = scene.fog as Fog;
@@ -311,10 +356,11 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
     } else radius = targetRadius;
     for (const piece of pieces.values()) {
       if (piece.leaving > 0) {
-        piece.leaving += dt * 5;
+        // Not all at once: each piece at its own pace.
+        piece.leaving += dt * (1.6 + piece.spot.shade * 1.4);
         if (piece.leaving >= 1) pieces.delete(piece.key);
         moving = piecesMoved = true;
-      } else if (piece.age < 1 && toppingMeshes.has(piece.topping)) { piece.age += dt; moving = piecesMoved = true; }
+      } else if (piece.age < SETTLED && toppingMeshes.has(piece.topping)) { piece.age += dt; moving = piecesMoved = true; }
     }
     if (homing) {
       yaw += (0 - yaw) * (1 - Math.exp(-dt * 6));
@@ -323,6 +369,19 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
       yaw += yawSpeed * dt; yawSpeed *= Math.exp(-dt * 3.2); moving = true;
     }
     if (Math.abs(tiltTarget - tilt) > 0.001) { tilt += (tiltTarget - tilt) * (1 - Math.exp(-dt * 14)); moving = true; }
+
+    if (mark.strength.value !== markTarget || mark.pulse.value > 0) {
+      const left = markTarget - mark.strength.value, step = options.reducedMotion ? 1 : dt * 6;
+      mark.strength.value = Math.abs(left) <= step ? markTarget : mark.strength.value + Math.sign(left) * step;
+      mark.pulse.value = Math.max(0, mark.pulse.value - dt * 1.8);
+      halfMark.visible = mark.strength.value > 0;
+      moving = true;
+    }
+
+    for (const side of ['width', 'height', 'x', 'y'] as const) {
+      const left = room[side] - framed[side];
+      if (Math.abs(left) < 0.3) framed[side] = room[side]; else { framed[side] += left * (1 - Math.exp(-dt * 7)); moving = true; }
+    }
 
     applyRadius();
     if (piecesMoved) placePieces();
@@ -350,19 +409,50 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    const box = canvas.getBoundingClientRect(), free = options.frame.getBoundingClientRect();
+    Object.assign(room, { width: Math.max(60, free.width), height: Math.max(60, free.height), x: (free.left + free.right) / 2 - box.left, y: (free.top + free.bottom) / 2 - box.top });
+    if (framed.width === 1 || options.reducedMotion) Object.assign(framed, room);
+  }
+
+  const ray = new Raycaster(), surface = new Plane(new Vector3(0, 1, 0), -0.06), touched = new Vector3();
+  /** The half under a point on screen. It belongs to the pizza, so it stays right after turning it. */
+  function halfAt(x: number, y: number) {
+    const box = canvas.getBoundingClientRect();
+    ray.setFromCamera(new Vector2(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2), camera);
+    if (!ray.ray.intersectPlane(surface, touched) || touched.length() > radius * 1.06) return null;
+    return turntable.worldToLocal(touched).x > 0 ? 'right' : 'left';
+  }
+
+  /** The middle of a topping's button, brought into the scene a little above the pizza. */
+  function bowlAt(topping: ToppingId) {
+    const button = options.bowlOf(topping)?.getBoundingClientRect();
+    if (!button) return null;
+    const box = canvas.getBoundingClientRect();
+    placeCamera();
+    camera.updateMatrixWorld(); turntable.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(((button.left + button.width / 2 - box.left) / box.width) * 2 - 1, 1 - ((button.top + button.height / 2 - box.top) / box.height) * 2), camera);
+    const point = ray.ray.intersectPlane(surface, new Vector3());
+    return point && turntable.worldToLocal(point);
   }
 
   let dragging = false, pointer = -1, px = 0, py = 0, moved = 0;
+  /** Set while the press may still be a tap: the finger has hardly moved. */
+  let tap: { x: number; y: number; at: number } | null = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (pointer !== -1) return;
     pointer = event.pointerId; px = event.clientX; py = event.clientY; moved = event.timeStamp;
+    tap = { x: px, y: py, at: moved };
     dragging = true; homing = false; yawSpeed = 0;
     canvas.setPointerCapture(pointer);
     wake();
   });
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerId !== pointer) return;
+    if (tap) {
+      if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 9) return;
+      tap = null; px = event.clientX; py = event.clientY; moved = event.timeStamp;
+      return;
+    }
     const turn = ((event.clientX - px) / canvas.clientWidth) * 3.6;
     yaw += turn;
     yawSpeed = yawSpeed * 0.6 + (turn / Math.max(0.008, (event.timeStamp - moved) / 1000)) * 0.4;
@@ -376,11 +466,22 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
     // Whole turns are invisible; dropping them keeps faceFront() from spinning back.
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     wake();
+    const half = tap && event.type === 'pointerup' && event.timeStamp - tap.at < 600 ? halfAt(tap.x, tap.y) : null;
+    tap = null;
+    if (half) options.onTapHalf(half);
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
 
-  new ResizeObserver(() => { resize(); wake(); }).observe(canvas);
+  const resized = new ResizeObserver(() => {
+    resize();
+    // Resizing empties the canvas; draw at once so it never flashes.
+    placeCamera();
+    renderer.render(scene, camera);
+    wake();
+  });
+  resized.observe(canvas);
+  resized.observe(options.frame);
   resize();
   applyRadius();
   placeCamera();
@@ -396,19 +497,31 @@ export async function createPizzaScene(canvas: HTMLCanvasElement, options: { tex
       const wanted = new Set<string>();
       let order = 0;
       for (const { toppingId, quarters } of selectedToppings) {
+        let bowl: Vector3 | null | undefined;
         for (let i = 0; i < LOOKS[toppingId].pieces[sizeId] / 4; i++) for (const quarter of quarters) {
           const key = `${toppingId}:${quarter}:${i}`;
           wanted.add(key);
           const existing = pieces.get(key);
           if (existing && existing.leaving === 0) continue;
-          pieces.set(key, { key, topping: toppingId, spot: spots[toppingId][quarter][i], age: options.reducedMotion ? 1 : -0.4 * (order++ / Math.max(20, LOOKS[toppingId].pieces[sizeId])), leaving: 0 });
+          if (bowl === undefined) bowl = options.reducedMotion ? null : bowlAt(toppingId);
+          pieces.set(key, { key, bowl, topping: toppingId, spot: spots[toppingId][quarter][i], age: options.reducedMotion ? SETTLED : -0.4 * (order++ / Math.max(20, LOOKS[toppingId].pieces[sizeId])), leaving: 0 });
         }
       }
+      const back = new Map<ToppingId, Vector3 | null>();
       for (const piece of pieces.values()) {
         if (wanted.has(piece.key) || piece.leaving > 0) continue;
-        if (options.reducedMotion) pieces.delete(piece.key); else piece.leaving = 0.01;
+        if (options.reducedMotion || piece.age < 0) { pieces.delete(piece.key); continue; }
+        if (!back.has(piece.topping)) back.set(piece.topping, bowlAt(piece.topping));
+        piece.bowl = back.get(piece.topping)!;
+        piece.leaving = 0.01;
       }
       placePieces();
+      wake();
+    },
+    focusOn(area) {
+      if (area !== 'whole') halfMark.rotation.y = area === 'right' ? 0 : Math.PI;
+      markTarget = area === 'whole' ? 0 : 1;
+      mark.pulse.value = markTarget && !options.reducedMotion ? 1 : 0;
       wake();
     },
     faceFront() {

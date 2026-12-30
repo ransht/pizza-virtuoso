@@ -405,10 +405,6 @@ for (const [name, { zones, holes, cuts }] of Object.entries(sauces)) {
   await sharp(Buffer.from(height), { raw: { width: 1024, height: 1024, channels: 1 } }).blur(2.2).resize(512).webp({ quality: 76 }).toFile(join(out, `${name}-relief.webp`));
 }
 
-// ---- Melted mozzarella for "extra cheese": the pale parts of the heart photo only.
-const notCheese = distanceFrom((i) => px[i * 4 + 2] < 95 || edge[i] < 120 || onLeaf(i), w, h);
-await save(quilt(heart, (i) => notCheese[i] > 1, 256, 44, 14), 256, 256, 'mozzarella.webp', 80);
-
 // ---- Toppings cut out of the photos: an ellipse [x, y, radius x, radius y, degrees] straightened to a square.
 const photos = {
   rose: await load('menu/rose-1122.webp'), margherita: await load('menu/margherita-1122.webp'), regular: await load('menu/regular-toppings-1122.webp'),
@@ -441,6 +437,73 @@ await cut('egg-1', 'regular', [737, 600, 47, 47]);
 await cut('egg-2', 'regular', [809, 555, 47, 53]);
 await sharp(join(images, 'menu/special-toppings-1122.webp')).extract({ left: 525, top: 330, width: 170, height: 170 }).resize(192).webp({ quality: 84 }).toFile(join(out, 'tuna.webp'));
 
+// ---- Extra cheese: thin baked patches with golden blisters, from the margherita photo. The edge is
+// ragged and fades out, because melted cheese runs into the pizza instead of ending in a rim.
+{
+  const lattice = Float32Array.from({ length: 64 * 64 }, rand);
+  const wave = (x, y) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), ease = (t) => t * t * (3 - 2 * t), fx = ease(x - x0), fy = ease(y - y0);
+    const v = (a, b) => lattice[(b & 63) * 64 + (a & 63)];
+    return (v(x0, y0) * (1 - fx) + v(x0 + 1, y0) * fx) * (1 - fy) + (v(x0, y0 + 1) * (1 - fx) + v(x0 + 1, y0 + 1) * fx) * fy;
+  };
+  for (const [n, cx, cy, radius] of [[1, 325, 584, 33], [2, 508, 580, 50], [3, 577, 578, 49]]) {
+    const cheese = await sharp(join(images, 'menu/margherita-1122.webp')).extract({ left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2 })
+      .resize(256, 256, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
+    const rgba = new Uint8Array(256 * 256 * 4);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const from = (y * 256 + x) * 3, to = (y * 256 + x) * 4;
+      const ragged = 0.55 * wave(x / 46 + n * 9, y / 46) + 0.3 * wave(x / 17, y / 17 + n * 7) + 0.15 * wave(x / 6 + n * 5, y / 6);
+      const body = 1.02 - Math.hypot(x - 127.5, y - 127.5) / 128 + (ragged - 0.5) * 1.25;
+      const alpha = Math.max(0, Math.min(1, (body - 0.14) / 0.34)) * Math.min(1, (128 - Math.hypot(x - 127.5, y - 127.5)) / 12);
+      // The photo was shot darker and warmer than the pizza it lands on.
+      for (let c = 0; c < 3; c++) rgba[to + c] = 255 * (cheese[from + c] / 255) ** [0.72, 0.74, n === 1 ? 0.84 : 0.7][c];
+      rgba[to + 3] = Math.max(1, 255 * alpha);
+    }
+    await sharp(rgba, { raw: { width: 256, height: 256, channels: 4 } }).webp({ quality: 80 }).toFile(join(out, `melted-cheese-${n}.webp`));
+  }
+}
+
+// ---- Hot pepper: the restaurant serves green rings, the photo shows red ones. Same rings, recoloured:
+// the share of green in a red pixel tells skin, flesh and seeds apart.
+const chiliRamp = [[0.05, [50, 88, 20]], [0.16, [82, 126, 32]], [0.32, [136, 170, 66]], [0.5, [196, 208, 122]], [0.75, [240, 232, 178]]];
+function greenChili(r, g) {
+  const t = Math.min(0.749, Math.max(0.05, g / Math.max(1, r)));
+  const k = chiliRamp.findIndex((_, i) => t < chiliRamp[i + 1][0]);
+  const [[a, from], [b, to]] = [chiliRamp[k], chiliRamp[k + 1]];
+  return from.map((c, i) => (c + ((to[i] - c) * (t - a)) / (b - a)) * Math.min(1.12, r / 215));
+}
+{
+  const { data, w } = await load('menu/regular-toppings-1122.webp');
+  const at = (x, y, c) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, p = (px, py) => data[(py * w + px) * 4 + c];
+    return (p(x0, y0) * (1 - fx) + p(x0 + 1, y0) * fx) * (1 - fy) + (p(x0, y0 + 1) * (1 - fx) + p(x0 + 1, y0 + 1) * fx) * fy;
+  };
+  const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Cut faces as ellipses: [x, y, radius x, radius y, degrees].
+  const rings = [[741.2, 339, 28, 24, -14], [819.5, 252.5, 31, 23.5, 22], [828, 356, 29.5, 21.5, 80]];
+  for (const [n, [cx, cy, rx, ry, degrees]] of rings.entries()) {
+    const size = 192, rgba = Buffer.alloc(size * size * 4);
+    const cos = Math.cos((degrees * Math.PI) / 180), sin = Math.sin((degrees * Math.PI) / 180);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = ((x + 0.5) / size) * 2 - 1, v = ((y + 0.5) / size) * 2 - 1;
+      const px = cx + u * rx * cos - v * ry * sin, py = cy + u * rx * sin + v * ry * cos;
+      const red = at(px, py, 0), green = at(px, py, 1), to = (y * size + x) * 4;
+      greenChili(red, green).forEach((c, i) => { rgba[to + i] = Math.min(255, c); });
+      // Between the seeds the photo shows whatever lay underneath; there the ring is open.
+      rgba[to + 3] = 255 * Math.max(smooth(0.7, 0.8, Math.hypot(u, v)), smooth(34, 56, green));
+    }
+    await sharp(rgba, { raw: { width: size, height: size, channels: 4 } }).webp({ quality: 86 }).toFile(join(out, `chili-${n + 1}.webp`));
+  }
+  const [cx, cy, r] = [785, 304, 84], bowl = Buffer.alloc(r * r * 4 * 3);
+  for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) {
+    const [red, green, blue] = [0, 1, 2].map((c) => at(cx - r + x, cy - r + y, c));
+    const paint = Math.max(smooth(0.12, 0.45, (red - green) / Math.max(1, red)) * smooth(0, 6, 96 - Math.hypot(x - r, y - r)), smooth(0, 8, 74 - Math.hypot(x - r, y - r)));
+    greenChili(red, green).forEach((c, i) => { bowl[(y * r * 2 + x) * 3 + i] = Math.min(255, c * paint + [red, green, blue][i] * (1 - paint)); });
+  }
+  mkdirSync(join(out, 'thumbs'), { recursive: true });
+  await sharp(bowl, { raw: { width: r * 2, height: r * 2, channels: 3 } }).resize(128).webp({ quality: 80 }).toFile(join(out, 'thumbs/pepper.webp'));
+}
+
 // ---- Buttons: every topping in its bowl, or a cutout where the bowl shows it sliced differently from the pizza.
 const thumbs = join(out, 'thumbs');
 mkdirSync(thumbs, { recursive: true });
@@ -451,7 +514,5 @@ const bowls = {
 for (const [name, [photo, x, y, r]] of Object.entries(bowls)) {
   await sharp(join(images, `menu/${photo}-toppings-1122.webp`)).extract({ left: x - r, top: y - r, width: r * 2, height: r * 2 }).resize(128).webp({ quality: 80 }).toFile(join(thumbs, `${name}.webp`));
 }
-for (const [name, file] of [['mushrooms', 'mushrooms.webp'], ['pepper', 'pepper.webp']]) {
-  await sharp(join(cutouts, file)).resize(128, 128, { fit: 'cover' }).flatten({ background: '#efe6d6' }).webp({ quality: 80 }).toFile(join(thumbs, `${name}.webp`));
-}
+await sharp(join(cutouts, 'mushrooms.webp')).resize(128, 128, { fit: 'cover' }).flatten({ background: '#efe6d6' }).webp({ quality: 80 }).toFile(join(thumbs, 'mushrooms.webp'));
 await sharp(join(images, 'menu/margherita-1122.webp')).extract({ left: 795, top: 534, width: 124, height: 124 }).resize(128).webp({ quality: 80 }).toFile(join(thumbs, 'tomato.webp'));

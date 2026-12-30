@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, MeshStandardMaterial,
-  QuadraticBezierCurve3, RepeatWrapping, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
+  BoxGeometry, BufferGeometry, Color, CustomBlending, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, MeshStandardMaterial,
+  OneFactor, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3, ZeroFactor,
   type MeshStandardMaterialParameters, type Texture,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -145,26 +145,6 @@ function onionRing(radius: number, oval: number, seed: number) {
   });
 }
 
-function pepperStrip(bend: number, length: number) {
-  const curve = new QuadraticBezierCurve3(new Vector3(-length / 2, 0, 0), new Vector3(0, 0.012, bend), new Vector3(length / 2, 0, bend * 0.1));
-  const rows = 18, sides = 8;
-  const geometry = new TubeGeometry(curve, rows, 0.0125, sides);
-  const position = geometry.getAttribute('position'), colours: number[] = [];
-  const skin = new Color('#b9150c'), flesh = new Color('#e2502f'), colour = new Color(), centre = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    const t = Math.floor(i / (sides + 1)) / rows;
-    curve.getPointAt(t, centre);
-    const taper = Math.min(1, 0.25 + 5 * Math.min(t, 1 - t));
-    const y = centre.y + (position.getY(i) - centre.y) * taper * 0.62;
-    position.setXYZ(i, centre.x + (position.getX(i) - centre.x) * taper, y + 0.006, centre.z + (position.getZ(i) - centre.z) * taper);
-    colour.copy(skin).lerp(flesh, position.getZ(i) < centre.z ? 0.7 : 0);
-    colours.push(colour.r, colour.g, colour.b);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 /** Joins the separate faces, so light rolls softly over the edges. */
 function welded(geometry: BufferGeometry) {
   geometry.deleteAttribute('uv'); geometry.deleteAttribute('normal');
@@ -200,24 +180,23 @@ function cheeseCube(seed: number) {
   return geometry;
 }
 
+/** A thin sheet that follows its photo; the ragged outline is in the photo's transparency. */
 function meltedCheese(seed: number) {
-  const profile = [[1, -0.003, 0], [0.9, 0.003, 0.55], [0.74, 0.009, 1], [0.5, 0.0145, 1], [0.25, 0.0165, 1], [0, 0.017, 1]];
-  return ringGeometry(profile.length, 36, (row, angle) => {
-    const [r, y, alpha] = profile[row];
-    const reach = 0.088 * r * (1 + 0.16 * Math.sin(angle * 2 + seed) + 0.12 * Math.sin(angle * 3 + seed * 2.7) + 0.07 * Math.sin(angle * 5 + seed * 1.3));
-    const x = Math.cos(angle) * reach, z = Math.sin(angle) * reach;
-    return { p: [x, y + 0.002 * noise(x * 40, seed, z * 40) * alpha, z], uv: [x * 4 + seed * 0.3, z * 4 + seed * 0.2], alpha };
+  const profile = [[1, 0.0015], [0.8, 0.005], [0.55, 0.0085], [0.3, 0.0105], [0, 0.011]];
+  return ringGeometry(profile.length, 28, (row, angle) => {
+    const [r, y] = profile[row], x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+    return { p: [x * 0.15, y + 0.0025 * (1 - r) * noise(x * 5 + seed, seed, z * 5), z * 0.15], uv: [0.5 + x * 0.5, 0.5 - z * 0.5] };
   });
 }
 
 export const LOOKS: Record<ToppingId, ToppingLook> = {
   'extra-cheese': {
-    pieces: { M: 20, L: 28, XL: 36 }, reach: 0.085, lean: 0, lift: 0, textures: ['mozzarella'],
-    build: ([map]) => {
-      map.wrapS = map.wrapT = RepeatWrapping;
-      const shared = material({ map, roughness: 0.4, vertexColors: true, transparent: true, depthWrite: false });
-      return [1, 2.6, 4.4].map((seed) => ({ geometry: meltedCheese(seed), material: shared }));
-    },
+    pieces: { M: 28, L: 40, XL: 56 }, reach: 0.09, lean: 0, lift: 0.001, textures: ['melted-cheese-1', 'melted-cheese-2', 'melted-cheese-3'],
+    // Custom blending keeps the soft edge while three.js still draws it among the solid pieces, in renderOrder.
+    build: (maps) => maps.map((map, i) => ({
+      geometry: meltedCheese(i * 1.8 + 1),
+      material: material({ map, bumpMap: map, bumpScale: 1.4, roughness: 0.42, blending: CustomBlending, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, depthWrite: false }),
+    })),
   },
   egg: {
     pieces: { M: 8, L: 12, XL: 16 }, reach: 0.105, lean: 0.015, lift: 0.006, textures: ['egg-1', 'egg-2'],
@@ -262,11 +241,12 @@ export const LOOKS: Record<ToppingId, ToppingLook> = {
   'green-olives': olives('green'),
   olives: olives('black'),
   pepper: {
-    pieces: { M: 20, L: 28, XL: 36 }, reach: 0.065, lean: 0.08, lift: 0.004, textures: [],
-    build: () => {
-      const shared = material({ vertexColors: true, roughness: 0.3 });
-      return [[0.05, 0.15], [-0.075, 0.13], [0.025, 0.17]].map(([bend, length]) => ({ geometry: pepperStrip(bend, length), material: shared }));
-    },
+    pieces: { M: 20, L: 28, XL: 36 }, reach: 0.068, lean: 0.1, lift: 0.002, textures: ['chili-1', 'chili-2', 'chili-3'],
+    // Rings with seeds; between them the photo is transparent and the pizza shows through.
+    build: (maps) => maps.map((map, i) => ({
+      geometry: slice([[0.95, -0.004], [1, 0.006], [0.985, 0.015], [0.93, 0.0185], [0.76, 0.0175], [0.62, 0.012], [0, 0.011]], [0.072, 0.065, 0.058][i], [0.062, 0.058, 0.055][i], { wobble: 0.03, seed: i * 2.1 + 0.6 }),
+      material: material({ map, alphaTest: 0.5, roughness: 0.36 }),
+    })),
   },
   corn: {
     pieces: { M: 56, L: 76, XL: 100 }, reach: 0.028, lean: 0.35, lift: 0.001, textures: [],
