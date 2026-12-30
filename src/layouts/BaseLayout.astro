@@ -13,7 +13,6 @@ interface Props {
   t: Messages;
   meta?: { title: string; description: string; image: string; imageAlt: string };
   canonicalPath?: string;
-  facebookPixelId?: string;
   preloadImage?: string;
   noindex?: boolean;
   /** false for pages that exist in one language only (no hreflang set). */
@@ -22,7 +21,7 @@ interface Props {
   structuredData?: Record<string, unknown>[];
   ogType?: 'website' | 'article';
 }
-const { lang, t, meta, canonicalPath, facebookPixelId, preloadImage, noindex = false, languageAlternates = true, structuredData = [], ogType = 'website' } = Astro.props;
+const { lang, t, meta, canonicalPath, preloadImage, noindex = false, languageAlternates = true, structuredData = [], ogType = 'website' } = Astro.props;
 const origin = import.meta.env.PUBLIC_SITE_URL || Astro.site?.origin || Astro.url.origin;
 const localizedPath = canonicalPath || `/${lang}/`;
 const canonical = new URL(localizedPath, origin);
@@ -179,6 +178,6 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': isHomePage ? [resta
     <slot />
     <AccessibilityTools {lang} />
     <GoogleAnalytics t={t.analytics} />
-    {facebookPixelId && <FacebookPixel pixelId={facebookPixelId} />}
+    <FacebookPixel />
   </body>
 </html>

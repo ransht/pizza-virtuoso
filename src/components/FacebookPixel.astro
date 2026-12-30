@@ -1,21 +1,14 @@
 ---
-interface Props {
-  pixelId: string;
-}
+import business from '../content/business/config.json';
 
-const { pixelId } = Astro.props;
+const pixelId = business.metaPixelId;
 ---
 
 <script is:inline define:vars={{ pixelId }}>
   (() => {
-    const storageKey = 'pizza-virtuoso-analytics-consent';
-    const consentPanel = document.querySelector('[data-analytics-consent]');
-    const consentCopy = consentPanel?.querySelector('.analytics-consent-copy p');
-    if (consentCopy) {
-      consentCopy.textContent = 'בהסכמתכם, נשתמש ב־Google Analytics וב־Meta Pixel כדי להבין כיצד משתמשים באתר ולשפר את הפרסום. אפשר לסרב ולהמשיך להשתמש באתר כרגיל.';
-    }
-
+    const storageKey = 'pizza-virtuoso-analytics-consent-v2';
     const loadPixel = () => {
+      window.fbq?.('consent', 'grant');
       if (document.querySelector(`script[data-facebook-pixel="${pixelId}"]`)) return;
       !function(f,b,e,v,n,t,s) {
         if (f.fbq) return;
@@ -39,5 +32,6 @@ const { pixelId } = Astro.props;
 
     if (localStorage.getItem(storageKey) === 'granted') loadPixel();
     document.querySelector('[data-analytics-accept]')?.addEventListener('click', loadPixel);
+    document.querySelector('[data-analytics-reject]')?.addEventListener('click', () => window.fbq?.('consent', 'revoke'));
   })();
 </script>

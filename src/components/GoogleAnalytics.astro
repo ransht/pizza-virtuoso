@@ -26,7 +26,7 @@ const enabled = /^G-[A-Z0-9]+$/i.test(measurementId);
 {enabled && (
   <script is:inline define:vars={{ measurementId }}>
     (() => {
-      const storageKey = 'pizza-virtuoso-analytics-consent';
+      const storageKey = 'pizza-virtuoso-analytics-consent-v2';
       const panel = document.querySelector('[data-analytics-consent]');
       const settings = document.querySelector('[data-analytics-settings]');
       if (!(panel instanceof HTMLElement) || !(settings instanceof HTMLButtonElement)) return;
