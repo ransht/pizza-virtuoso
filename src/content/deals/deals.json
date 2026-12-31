@@ -1,3 +1,16 @@
 {
-  "deals": []
+  "deals": [
+    {
+      "id": "pizza-l-can-garlic-bread",
+      "name": {
+        "he": "פיצה L + פחית + לחם שום",
+        "en": "Large pizza + can + garlic bread"
+      },
+      "includes": {
+        "he": "מרגריטה L, פחית לבחירה ולחם שום. תוספות בתשלום.",
+        "en": "Large Margherita, a can of your choice and garlic bread. Toppings cost extra."
+      },
+      "price": 49
+    }
+  ]
 }
