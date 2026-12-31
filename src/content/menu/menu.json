@@ -17,6 +17,8 @@
       "id": "pastas",
       "items": [
         { "id": "penne", "kind": "standard", "prices": [{ "label": "unit", "price": 42 }] },
+        { "id": "fettuccine", "kind": "standard", "prices": [{ "label": "unit", "price": 42 }] },
+        { "id": "spaghetti", "kind": "standard", "prices": [{ "label": "unit", "price": 42 }] },
         { "id": "sweetPotatoRavioli", "kind": "standard", "prices": [{ "label": "unit", "price": 55 }] },
         { "id": "mushroomRavioli", "kind": "standard", "prices": [{ "label": "unit", "price": 55 }] },
         { "id": "cheeseRavioli", "kind": "standard", "prices": [{ "label": "unit", "price": 55 }] }
